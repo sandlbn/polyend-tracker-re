@@ -27,4 +27,5 @@ modules = [
     { id = "PHSR", path = "../opentracker-fx/modules/phaser" },   # slot insert only
     { id = "TREM", path = "../opentracker-fx/modules/tremolo" },  # slot insert only
     { id = "CRSH", path = "../opentracker-fx/modules/bitcrush" }, # slot insert only
+    { id = "ODST", path = "../opentracker-fx/modules/overdrive" },   # slot inserts only
 ]

@@ -217,3 +217,27 @@ TEST(bbdc_provides_the_chorus_effect) {
     CHECK_STR(fx->param(0).label, "Mode");
 }
 #endif
+
+#if defined(OT_MOD_ODST) && OT_MOD_ODST
+// ODST provides Overdrive (OVDR) and Distortion (DIST): five settings each, the
+// first an enum (the Insert page puts Off before it); Distortion has work memory.
+TEST(odst_provides_overdrive_and_distortion) {
+    IEffect* od = mod::ModuleHost::instance().effectById("OVDR");
+    IEffect* ds = mod::ModuleHost::instance().effectById("DIST");
+    CHECK(od != nullptr && ds != nullptr);
+    if (!od || !ds) return;
+    CHECK_STR(od->name(), "Overdrv");
+    CHECK_STR(ds->name(), "Distort");
+    for (IEffect* fx : {od, ds}) {
+        CHECK_EQ(fx->paramCount(), 5);
+        CHECK(fx->param(0).names != nullptr);
+        CHECK(fx->stateBytes() <= kEffectStateMax);
+        CHECK(fx->workBytes() <= kEffectWorkMax);
+        CHECK(fx->tailFrames() > 0);
+    }
+    CHECK_STR(od->param(0).label, "Voice");
+    CHECK_STR(ds->param(0).label, "Type");
+    CHECK_EQ(od->workBytes(), 0u);
+    CHECK(ds->workBytes() > 0);
+}
+#endif
