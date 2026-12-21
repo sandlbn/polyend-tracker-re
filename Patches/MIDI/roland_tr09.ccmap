@@ -1,0 +1,475 @@
+; Roland Boutique TR-09 Rhythm Composer MIDI CC template
+; Path: Patches/MIDI/roland_tr09.ccmap
+; All 39 parameters use native mode=cc (12 dynamic per-voice groups)
+
+[synth]
+name=RolandTR09
+channel_base=0
+device_id=0
+program_base=0
+
+; General
+
+; --- BD ---
+[slot.0]
+group=BD
+label=BD Tune
+type=range
+mode=cc
+cc=20
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.1]
+group=BD
+label=BD Attack
+type=range
+mode=cc
+cc=21
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+[slot.2]
+group=BD
+label=BD Comp
+type=range
+mode=cc
+cc=22
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+[slot.3]
+group=BD
+label=BD Decay
+type=range
+mode=cc
+cc=23
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.4]
+group=BD
+label=BD Level
+type=range
+mode=cc
+cc=24
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- SD ---
+[slot.5]
+group=SD
+label=SD Tune
+type=range
+mode=cc
+cc=25
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.6]
+group=SD
+label=SD Snappy
+type=range
+mode=cc
+cc=26
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.7]
+group=SD
+label=SD Comp
+type=range
+mode=cc
+cc=27
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+[slot.8]
+group=SD
+label=SD Tone
+type=range
+mode=cc
+cc=28
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.9]
+group=SD
+label=SD Level
+type=range
+mode=cc
+cc=29
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- LT ---
+[slot.10]
+group=LT
+label=LT Tune
+type=range
+mode=cc
+cc=46
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.11]
+group=LT
+label=LT Decay
+type=range
+mode=cc
+cc=47
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.12]
+group=LT
+label=LT Level
+type=range
+mode=cc
+cc=48
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- MT ---
+[slot.13]
+group=MT
+label=MT Tune
+type=range
+mode=cc
+cc=49
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.14]
+group=MT
+label=MT Decay
+type=range
+mode=cc
+cc=50
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.15]
+group=MT
+label=MT Level
+type=range
+mode=cc
+cc=51
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- HT ---
+[slot.16]
+group=HT
+label=HT Tune
+type=range
+mode=cc
+cc=52
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.17]
+group=HT
+label=HT Decay
+type=range
+mode=cc
+cc=53
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.18]
+group=HT
+label=HT Level
+type=range
+mode=cc
+cc=54
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- RS ---
+[slot.19]
+group=RS
+label=RS Tune
+type=range
+mode=cc
+cc=55
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.20]
+group=RS
+label=RS Decay
+type=range
+mode=cc
+cc=56
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.21]
+group=RS
+label=RS Level
+type=range
+mode=cc
+cc=57
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- HC ---
+[slot.22]
+group=HC
+label=HC Tune
+type=range
+mode=cc
+cc=58
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.23]
+group=HC
+label=HC Decay
+type=range
+mode=cc
+cc=59
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.24]
+group=HC
+label=HC Level
+type=range
+mode=cc
+cc=60
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- CH ---
+[slot.25]
+group=CH
+label=CH Tune
+type=range
+mode=cc
+cc=61
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.26]
+group=CH
+label=CH Decay
+type=range
+mode=cc
+cc=62
+min=0
+max=127
+default=32
+encoding=7bit
+checksum=none
+[slot.27]
+group=CH
+label=CH Level
+type=range
+mode=cc
+cc=63
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- OH ---
+[slot.28]
+group=OH
+label=OH Tune
+type=range
+mode=cc
+cc=80
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.29]
+group=OH
+label=OH Decay
+type=range
+mode=cc
+cc=81
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.30]
+group=OH
+label=OH Level
+type=range
+mode=cc
+cc=82
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- CC ---
+[slot.31]
+group=CC
+label=CC Tune
+type=range
+mode=cc
+cc=83
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.32]
+group=CC
+label=CC Decay
+type=range
+mode=cc
+cc=84
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.33]
+group=CC
+label=CC Level
+type=range
+mode=cc
+cc=85
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+
+; --- RC ---
+[slot.34]
+group=RC
+label=RC Tune
+type=range
+mode=cc
+cc=86
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.35]
+group=RC
+label=RC Decay
+type=range
+mode=cc
+cc=87
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.36]
+group=RC
+label=RC Level
+type=range
+mode=cc
+cc=88
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+; --- Global ---
+[slot.37]
+group=Global
+label=Shuffle
+type=range
+mode=cc
+cc=9
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+[slot.38]
+group=Global
+label=Accent
+type=range
+mode=cc
+cc=71
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+

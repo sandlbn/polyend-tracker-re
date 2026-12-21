@@ -1,5 +1,9 @@
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("Os")
+#endif
 // Sequencer engine (spec 03). See sequencer.h.
 #include "sequencer/sequencer.h"
+#include "app/midi_cc_template.h"
 
 namespace ot {
 
@@ -1530,12 +1534,23 @@ uint8_t Sequencer::midiNoteNumber(int note) const {
 
 void Sequencer::sendCcFx(int t, uint8_t letter, uint8_t value, const NoteRec& rec) {
     const MidiInstrument mi = midiInstr(rec.instr);
-    const uint8_t cc = mi.cc[letter < 6 ? letter : 0];
+    const uint8_t field = letter < 6 ? letter : 0;
+    const uint8_t cc = mi.cc[field];
     const uint8_t ch = uint8_t(rec.instr - 48);  // status nibble = channel - 1
     const uint8_t v = value > 127 ? 127 : value;
-    if (cc <= 127) {
+    // A template owned by exactly this channel replaces the CC numbers with
+    // its slots; the main loop hides it (valid = false) while it is replaced.
+    const int slot = (gCcTemplate.valid && gCcTemplate.ownerChannel == ch) ? ccFieldSlot(gCcTemplate, cc, field) : -1;
+    if (slot >= 0) {
+        if (!rendering_ && sink_ && (settings_.midiOut & 3)) {
+            const uint8_t mask = uint8_t(settings_.midiOut & 3);
+            emitCcSlot(gCcTemplate, uint8_t(slot), ch, v, [&](const uint8_t* data, uint8_t len) {
+                sink_->midiSend(mask, data, len);
+            });
+        }
+    } else if (cc <= 127) {
         sendMidi(uint8_t(0xB0 | ch), cc, v, 3);
-    } else if (cc == 0x80) {
+    } else if (cc == 0x80 || (gCcTemplate.valid && gCcTemplate.ownerChannel == ch && cc == kTemplateProgramSlot)) {
         sendMidi(uint8_t(0xC0 | ch), v, 0, 2);  // Program Change (I)
     } else if (cc == 0x81) {
         sendMidi(uint8_t(0xD0 | ch), v, 0, 2);  // Channel Pressure (I)

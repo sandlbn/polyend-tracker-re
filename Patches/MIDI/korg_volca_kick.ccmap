@@ -1,0 +1,134 @@
+; Korg volca kick MIDI CC template (10 CCs, Ver. 1.00)
+; Path: Patches/MIDI/korg_volca_kick.ccmap
+; Requires Global Parameter MIDI RX ShortMessage = ON on the volca kick.
+; Tile order (first-seen): Pulse, Amp, Reso, Tone.
+
+[synth]
+name=VolcaKick
+channel_base=0
+device_id=0
+program_base=0
+
+; --- Pulse ---
+[slot.0]
+group=Pulse
+label=Pulse Col
+type=range
+mode=cc
+cc=40
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.1]
+group=Pulse
+label=Pulse Lvl
+type=range
+mode=cc
+cc=41
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+; --- Amp ---
+[slot.2]
+group=Amp
+label=Amp Attack
+type=range
+mode=cc
+cc=42
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.3]
+group=Amp
+label=Amp Decay
+type=range
+mode=cc
+cc=43
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Resonator ---
+[slot.4]
+group=Reso
+label=Reso Pitch
+type=range
+mode=cc
+cc=46
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.5]
+group=Reso
+label=Reso Bend
+type=range
+mode=cc
+cc=47
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.6]
+group=Reso
+label=Reso Time
+type=range
+mode=cc
+cc=48
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Tone / Drive / Accent ---
+[slot.7]
+group=Tone
+label=Drive
+type=range
+mode=cc
+cc=44
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.8]
+group=Tone
+label=Tone
+type=range
+mode=cc
+cc=45
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.9]
+group=Tone
+label=Accent
+type=range
+mode=cc
+cc=49
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none

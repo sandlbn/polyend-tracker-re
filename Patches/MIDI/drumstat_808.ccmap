@@ -1,0 +1,697 @@
+; Novation DrumStation - TR808 Kit MIDI CC template (56 CCs, manual p.42)
+; Path: Patches/MIDI/drumstat_808.ccmap
+; Fits kCcTemplateMaxSlots = 64 across 15 dynamic groups (3 x 5 grid)
+; Tile order (first-seen): BD, SD, LT, MT, HT, RS, HC, CB, CH, OH, CC, LC, MC, HiC, Misc.
+
+[synth]
+name=DrumStat808
+channel_base=0
+device_id=0
+program_base=0
+
+; --- Bass Drum ---
+[slot.0]
+group=BD
+label=BDFrntCut
+type=range
+mode=cc
+cc=20
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.1]
+group=BD
+label=BD Pan
+type=range
+mode=cc
+cc=21
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.2]
+group=BD
+label=BD Dist
+type=range
+mode=cc
+cc=22
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.3]
+group=BD
+label=BD Tune
+type=range
+mode=cc
+cc=23
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.4]
+group=BD
+label=BD Tone
+type=range
+mode=cc
+cc=24
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.5]
+group=BD
+label=BD Decay
+type=range
+mode=cc
+cc=25
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Snare Drum ---
+[slot.6]
+group=SD
+label=SDFrntCut
+type=range
+mode=cc
+cc=26
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.7]
+group=SD
+label=SD Pan
+type=range
+mode=cc
+cc=27
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.8]
+group=SD
+label=SD Dist
+type=range
+mode=cc
+cc=28
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.9]
+group=SD
+label=SD Tune
+type=range
+mode=cc
+cc=29
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.10]
+group=SD
+label=SD Tone
+type=range
+mode=cc
+cc=30
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.11]
+group=SD
+label=SD Snappy
+type=range
+mode=cc
+cc=31
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Low Tom (1) ---
+[slot.12]
+group=LT
+label=LTFrntCut
+type=range
+mode=cc
+cc=32
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.13]
+group=LT
+label=LT Pan
+type=range
+mode=cc
+cc=33
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.14]
+group=LT
+label=LT Dist
+type=range
+mode=cc
+cc=34
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.15]
+group=LT
+label=LT Tune
+type=range
+mode=cc
+cc=35
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.16]
+group=LT
+label=LT Decay
+type=range
+mode=cc
+cc=36
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Mid Tom (2) ---
+[slot.17]
+group=MT
+label=MTFrntCut
+type=range
+mode=cc
+cc=37
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.18]
+group=MT
+label=MT Pan
+type=range
+mode=cc
+cc=38
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.19]
+group=MT
+label=MT Dist
+type=range
+mode=cc
+cc=39
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.20]
+group=MT
+label=MT Tune
+type=range
+mode=cc
+cc=40
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.21]
+group=MT
+label=MT Decay
+type=range
+mode=cc
+cc=41
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- High Tom (3) ---
+[slot.22]
+group=HT
+label=HTFrntCut
+type=range
+mode=cc
+cc=42
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.23]
+group=HT
+label=HT Pan
+type=range
+mode=cc
+cc=43
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.24]
+group=HT
+label=HT Dist
+type=range
+mode=cc
+cc=44
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.25]
+group=HT
+label=HT Tune
+type=range
+mode=cc
+cc=45
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.26]
+group=HT
+label=HT Decay
+type=range
+mode=cc
+cc=46
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Rim Shot ---
+[slot.27]
+group=RS
+label=RS Pan
+type=range
+mode=cc
+cc=47
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.28]
+group=RS
+label=RS Tune
+type=range
+mode=cc
+cc=48
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Hand Clap ---
+[slot.29]
+group=HC
+label=HC Pan
+type=range
+mode=cc
+cc=49
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.30]
+group=HC
+label=HC Tune
+type=range
+mode=cc
+cc=50
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Cowbell ---
+[slot.31]
+group=CB
+label=CB Pan
+type=range
+mode=cc
+cc=51
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.32]
+group=CB
+label=CB Dist
+type=range
+mode=cc
+cc=52
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.33]
+group=CB
+label=CB Tune
+type=range
+mode=cc
+cc=53
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Closed HiHat ---
+[slot.34]
+group=CH
+label=CH Pan
+type=range
+mode=cc
+cc=54
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.35]
+group=CH
+label=CH Tune
+type=range
+mode=cc
+cc=55
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.36]
+group=CH
+label=CH Decay
+type=range
+mode=cc
+cc=56
+min=0
+max=127
+default=32
+encoding=7bit
+checksum=none
+
+; --- Open HiHat ---
+[slot.37]
+group=OH
+label=OH Pan
+type=range
+mode=cc
+cc=57
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.38]
+group=OH
+label=OH Tune
+type=range
+mode=cc
+cc=58
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.39]
+group=OH
+label=OH Decay
+type=range
+mode=cc
+cc=59
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Crash Cymbal ---
+[slot.40]
+group=CC
+label=CC Pan
+type=range
+mode=cc
+cc=60
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.41]
+group=CC
+label=CC Tune
+type=range
+mode=cc
+cc=61
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.42]
+group=CC
+label=CC Decay
+type=range
+mode=cc
+cc=62
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Low Conga (1) ---
+[slot.43]
+group=LC
+label=LC Pan
+type=range
+mode=cc
+cc=63
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.44]
+group=LC
+label=LC Dist
+type=range
+mode=cc
+cc=64
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.45]
+group=LC
+label=LC Tune
+type=range
+mode=cc
+cc=65
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Mid Conga (2) ---
+[slot.46]
+group=MC
+label=MC Pan
+type=range
+mode=cc
+cc=66
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.47]
+group=MC
+label=MC Dist
+type=range
+mode=cc
+cc=67
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.48]
+group=MC
+label=MC Tune
+type=range
+mode=cc
+cc=68
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- High Conga (3) ---
+[slot.49]
+group=HiC
+label=Hi C Pan
+type=range
+mode=cc
+cc=69
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.50]
+group=HiC
+label=Hi C Dist
+type=range
+mode=cc
+cc=70
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none
+
+[slot.51]
+group=HiC
+label=Hi C Tune
+type=range
+mode=cc
+cc=71
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+; --- Maracas & Claves (15th tile fits 3 x 5 grid) ---
+[slot.52]
+group=Misc
+label=Mar Pan
+type=range
+mode=cc
+cc=72
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.53]
+group=Misc
+label=Mar Tune
+type=range
+mode=cc
+cc=73
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.54]
+group=Misc
+label=Clv Pan
+type=range
+mode=cc
+cc=74
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+
+[slot.55]
+group=Misc
+label=Clv Tune
+type=range
+mode=cc
+cc=75
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none

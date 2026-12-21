@@ -1,0 +1,697 @@
+; Mutable Instruments Ambika MIDI CC template
+; Path: Patches/MIDI/mutable_ambika.ccmap
+; All 61 parameters use native mode=cc (fits kCcTemplateMaxSlots = 64)
+
+[synth]
+name=Ambika
+channel_base=0
+device_id=0
+program_base=0
+
+; Performance
+
+; --- VCO ---
+
+; --- VCO ---
+
+; --- VCO ---
+[slot.0]
+group=VCO
+label=Osc1 Range
+type=range
+mode=cc
+cc=14
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.1]
+group=VCO
+label=Osc1 Tune
+type=range
+mode=cc
+cc=15
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.2]
+group=VCO
+label=Osc1 Wave
+type=enum
+mode=cc
+cc=16
+min=0
+max=127
+options=none|saw|square|triang|sine|zsaw|lpzsaw|pkzsaw|bpzsaw|hpzsaw|lpzpul|pkzpul|bpzpul|hpzpul|ztri
+options_more=pad|fm|8bits|pwm|noise|vowel|male|female|choir|tampur|bowed|cello|vibes|slap|epiano
+options_more=organ|waves|digitl|drone1|drone2|metal|bell|wavseq|oldsaw|qpwm|fmfb|csaw|vowel2
+encoding=7bit
+checksum=none
+[slot.3]
+group=VCO
+label=Osc1 Param
+type=range
+mode=cc
+cc=17
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.4]
+group=VCO
+label=Osc2 Range
+type=range
+mode=cc
+cc=20
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.5]
+group=VCO
+label=Osc2 Tune
+type=range
+mode=cc
+cc=21
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.6]
+group=VCO
+label=Osc2 Wave
+type=enum
+mode=cc
+cc=18
+min=0
+max=127
+options=none|saw|square|triang|sine|zsaw|lpzsaw|pkzsaw|bpzsaw|hpzsaw|lpzpul|pkzpul|bpzpul|hpzpul|ztri
+options_more=pad|fm|8bits|pwm|noise|vowel|male|female|choir|tampur|bowed|cello|vibes|slap|epiano
+options_more=organ|waves|digitl|drone1|drone2|metal|bell|wavseq|oldsaw|qpwm|fmfb|csaw|vowel2
+encoding=7bit
+checksum=none
+[slot.7]
+group=VCO
+label=Osc2 Param
+type=range
+mode=cc
+cc=19
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.8]
+group=VCO
+label=Osc Mix
+type=range
+mode=cc
+cc=22
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.9]
+group=VCO
+label=Sub Wave
+type=enum
+mode=cc
+cc=25
+min=0
+max=127
+options=square|triang|pulse|click|glitch|blow|metal|pop
+encoding=7bit
+checksum=none
+[slot.10]
+group=VCO
+label=Sub Level
+type=range
+mode=cc
+cc=26
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.11]
+group=VCO
+label=Noise Lvl
+type=range
+mode=cc
+cc=27
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+
+
+; --- VCF ---
+[slot.12]
+group=VCF
+label=Filt Freq
+type=range
+mode=cc
+cc=74
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.13]
+group=VCF
+label=Filt Reso
+type=range
+mode=cc
+cc=71
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.14]
+group=VCF
+label=Filt Mode
+type=enum
+mode=cc
+cc=28
+min=0
+max=127
+options=lp|bp|hp
+encoding=7bit
+checksum=none
+[slot.15]
+group=VCF
+label=Vel To VCF
+type=range
+mode=cc
+cc=108
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.16]
+group=VCF
+label=Key To VCF
+type=range
+mode=cc
+cc=109
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.17]
+group=VCF
+label=Env2 VCF
+type=range
+mode=cc
+cc=3
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.18]
+group=VCF
+label=LFO VCF
+type=range
+mode=cc
+cc=9
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+
+
+
+; --- VCA ---
+[slot.19]
+group=VCA
+label=Volume
+type=range
+mode=cc
+cc=7
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.20]
+group=VCA
+label=Spread
+type=range
+mode=cc
+cc=95
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+
+
+
+; --- ENV ---
+[slot.21]
+group=ENV
+label=Env1 Atk
+type=range
+mode=cc
+cc=73
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.22]
+group=ENV
+label=Env1 Dec
+type=range
+mode=cc
+cc=75
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.23]
+group=ENV
+label=Env1 Sus
+type=range
+mode=cc
+cc=70
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.24]
+group=ENV
+label=Env1 Rel
+type=range
+mode=cc
+cc=72
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.25]
+group=ENV
+label=Env2 Atk
+type=range
+mode=cc
+cc=81
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.26]
+group=ENV
+label=Env2 Dec
+type=range
+mode=cc
+cc=83
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.27]
+group=ENV
+label=Env2 Sus
+type=range
+mode=cc
+cc=78
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.28]
+group=ENV
+label=Env2 Rel
+type=range
+mode=cc
+cc=80
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.29]
+group=ENV
+label=Env3 Atk
+type=range
+mode=cc
+cc=89
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.30]
+group=ENV
+label=Env3 Dec
+type=range
+mode=cc
+cc=91
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.31]
+group=ENV
+label=Env3 Sus
+type=range
+mode=cc
+cc=86
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.32]
+group=ENV
+label=Env3 Rel
+type=range
+mode=cc
+cc=88
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+
+
+
+; --- MOD ---
+[slot.33]
+group=MOD
+label=Mod Wheel
+type=range
+mode=cc
+cc=1
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.34]
+group=MOD
+label=Breath
+type=range
+mode=cc
+cc=2
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.35]
+group=MOD
+label=Foot Ctrl
+type=range
+mode=cc
+cc=4
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.36]
+group=MOD
+label=Portamento
+type=range
+mode=cc
+cc=5
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.37]
+group=MOD
+label=X Mod Type
+type=range
+mode=cc
+cc=23
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.38]
+group=MOD
+label=X Mod Amt
+type=range
+mode=cc
+cc=24
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.39]
+group=MOD
+label=LFO1 Sync
+type=toggle
+options=Free|Sync
+mode=cc
+cc=44
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.40]
+group=MOD
+label=LFO1 Rate
+type=range
+mode=cc
+cc=45
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.41]
+group=MOD
+label=LFO1 Shape
+type=range
+mode=cc
+cc=46
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.42]
+group=MOD
+label=LFO2 Sync
+type=toggle
+options=Free|Sync
+mode=cc
+cc=52
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.43]
+group=MOD
+label=LFO2 Rate
+type=range
+mode=cc
+cc=53
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.44]
+group=MOD
+label=LFO2 Shape
+type=range
+mode=cc
+cc=54
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.45]
+group=MOD
+label=LFO3 Sync
+type=toggle
+options=Free|Sync
+mode=cc
+cc=60
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.46]
+group=MOD
+label=LFO3 Rate
+type=range
+mode=cc
+cc=61
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.47]
+group=MOD
+label=LFO3 Shape
+type=range
+mode=cc
+cc=62
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.48]
+group=MOD
+label=LFO4 Rate
+type=range
+mode=cc
+cc=47
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.49]
+group=MOD
+label=LFO4 Shape
+type=range
+mode=cc
+cc=48
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+
+
+
+; --- FX ---
+[slot.50]
+group=FX
+label=Fuzz
+type=range
+mode=cc
+cc=12
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.51]
+group=FX
+label=Crush
+type=range
+mode=cc
+cc=13
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+
+
+
+; --- VOICE ---
+[slot.52]
+group=VOICE
+label=Hold
+type=toggle
+options=Off|On
+mode=cc
+cc=64
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.53]
+group=VOICE
+label=Legato
+type=toggle
+options=Off|On
+mode=cc
+cc=68
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.54]
+group=VOICE
+label=Arp Mode
+type=range
+mode=cc
+cc=102
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.55]
+group=VOICE
+label=Arp Dir
+type=range
+mode=cc
+cc=103
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.56]
+group=VOICE
+label=Arp Range
+type=range
+mode=cc
+cc=104
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.57]
+group=VOICE
+label=Arp Pat
+type=range
+mode=cc
+cc=105
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.58]
+group=VOICE
+label=Arp Grid
+type=range
+mode=cc
+cc=106
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.59]
+group=VOICE
+label=Poly Mode
+type=range
+mode=cc
+cc=107
+min=0
+max=127
+encoding=7bit
+checksum=none
+[slot.60]
+group=VOICE
+label=Mstr Tune
+type=range
+mode=cc
+cc=94
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none
+[slot.61]
+group=VOICE
+label=Prog Bank
+type=enum
+mode=cc
+cc=0
+min=0
+max=25
+options=A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z
+encoding=7bit
+checksum=none
+[slot.62]
+group=VOICE
+label=Multi Bank
+type=enum
+mode=cc
+cc=0
+min=26
+max=51
+options=A|B|C|D|E|F|G|H|I|J|K|L|M|N|O|P|Q|R|S|T|U|V|W|X|Y|Z
+skip_recall=1
+encoding=7bit
+checksum=none

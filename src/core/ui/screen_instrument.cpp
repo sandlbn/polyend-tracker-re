@@ -9,7 +9,10 @@
 #include "app/app.h"
 #include "app/instrument_edit.h"
 #include "app/midi_cc.h"
+#include "app/midi_cc_template.h"
+#include "formats/bytes.h"
 #include "ui/screens.h"
+#include "sdram_bss.h"
 
 namespace ot {
 
@@ -18,6 +21,19 @@ void barSelector(Gfx& g, const Theme& th, int i, const char* title, int d);
 
 namespace {
 int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+// Step a type=range slot 1:1 per jog click when its span is narrower than
+// 127 (e.g. BankMSB 0..25). Converts the live 0..127 value to its discrete
+// step, adds `d`, clamps to [0, span], and converts back to 0..127 so that
+// scaleCcSlotValue(s, val) advances by exactly one displayed integer per click.
+// span == 127 (min=0, max=127) is left unchanged (±1 per click across 0..127).
+uint8_t stepCcRange(const CcSlot& s, uint8_t val, int d) {
+    const int span = int(s.max) - int(s.min);
+    if (span <= 0 || span >= 127) return uint8_t(clampi(int(val) + d, 0, 127));
+    const int cur = int(scaleCcSlotValue(s, val)) - int(s.min);
+    const int next = clampi(cur + d, 0, span);
+    return uint8_t((next * 127 + span / 2) / span);
+}
 
 // Stock value labels (docs/STRINGS_DIFF_1.9.3.md §2).
 const char* kFilterNames[4] = {"Disabled", "Low-pass", "High-pass", "Band-pass"};
@@ -97,6 +113,93 @@ void listColumn(Gfx& g, const Theme& th, int col, int span, const char* const* i
 // MIDI instrument CC A-F: 131-item lists of CC names (spec 19 §4, manual
 // p.256-261; MANUAL_AUDIT_2026-10-23 #6).
 void ccItem(void*, int i, char* out, int cap) { midicc::ccValueName(i, out, cap); }
+
+// Labelled template slots in slot order: the entries of Page 1's CC lists.
+
+struct SlotList {
+    uint8_t idx[kCcTemplateMaxSlots + 1] = {};
+    int n = 0;
+    // Position of `slot` in the list, 0 when it is not listed.
+    int posOf(uint8_t slot) const {
+        for (int i = 0; i < n; ++i)
+            if (idx[i] == slot) return i;
+        return 0;
+    }
+};
+SlotList labelledSlots() {
+    SlotList l;
+    for (int i = 0; i < kCcTemplateMaxSlots; ++i)
+        if (ccSlotLabel(gCcTemplate, uint8_t(i))) l.idx[l.n++] = uint8_t(i);
+    l.idx[l.n++] = kTemplateProgramSlot;   // Program Change always last
+    return l;
+}
+
+// The 16 fixed preset slots of a template (Patches/MIDI/<stem>/<name>.ccpre);
+// bit n of presetMask_ is slot n.
+constexpr int kPresetSlots = 16;
+constexpr int kMaxTemplateList = 64;
+OT_SDRAM_BSS char templateNames_[kMaxTemplateList][kCcStemCap];
+constexpr const char* kPresetNames[kPresetSlots] = {
+    "INIT", "preset_02", "preset_03", "preset_04", "preset_05", "preset_06", "preset_07", "preset_08",
+    "preset_09", "preset_10", "preset_11", "preset_12", "preset_13", "preset_14", "preset_15", "preset_16",
+};
+
+// Forward declaration: page2RowAt is defined below but called by page2RowCount.
+int page2RowAt(uint8_t group, int r, int* outCount = nullptr);
+
+// Number of rows in Page 2's right pane for the given group tile.
+int page2RowCount(uint8_t group) {
+    int n = 0;
+    page2RowAt(group, -1, &n);
+    return n;
+}
+
+// Slot index (>= 0) or kRowNone for row `r` of Page 2's right pane.
+int page2RowAt(uint8_t group, int r, int* outCount) {
+    int seen = 0, found = -1;
+    for (int i = 0; i < kCcTemplateMaxSlots; ++i) {
+        const CcSlot& s = gCcTemplate.slots[i];
+        if (!s.valid || s.group != group) continue;
+        if (seen == r) found = i;
+        ++seen;
+    }
+    if (outCount) *outCount = seen;
+    return found;
+}
+
+// "Label: value" text of a Page 2 row.
+void page2RowText(int row, char* out, size_t cap) {
+    if (row >= 0) {
+        const CcSlot& s = gCcTemplate.slots[row];
+        const uint8_t v = gCcTemplate.values[row];
+        const char* lab = s.label[0] ? s.label : "?";
+        switch (ccSlotControlType(gCcTemplate, row)) {
+            case CcControlType::Toggle:
+                std::snprintf(out, cap, "%s: %s", lab, v >= 64 ? "On" : "Off");
+                break;
+            case CcControlType::Enum: {
+                const int idx = ccSlotValueToIndex(gCcTemplate, row, v);
+                char opt[24];
+                if (ccSlotOptionLabel(gCcTemplate, row, idx, opt, sizeof(opt)) && opt[0])
+                    std::snprintf(out, cap, "%s: %s %d/%d", lab, opt, idx + 1, ccSlotOptionCount(gCcTemplate, row));
+                else
+                    std::snprintf(out, cap, "%s: %d/%d", lab, idx + 1, ccSlotOptionCount(gCcTemplate, row));
+                break;
+            }
+            default:
+                std::snprintf(out, cap, "%s: %d", lab, int(scaleCcSlotValue(s, v)));
+                break;
+        }
+    } else {
+        out[0] = '\0';
+    }
+}
+
+// 0..1 level of a Page 2 row for the right-edge meter.
+float page2RowFrac(int row) {
+    return row >= 0 ? float(gCcTemplate.values[row]) / 127.0f : 0.0f;
+}
+
 void ccListColumn(Gfx& g, const Theme& th, int col, int sel) {
     wg::ListView v;
     v.x = wg::columnX(col);
@@ -124,7 +227,11 @@ void InstrumentScreen::start(int opt) {
     else if (opt == 2) mode = 1;
     else if (mode == 3 || mode == 2) mode = 0;
     effects = false;
+    ensureMidiChannelUiSynced();
+    midiTemplatePage_ = false;
+    midiPane_ = MidiPane::Templates;
     column = clampi(column, 0, columns() - 1);
+    if (!isMidiInstrument(ci)) col0Presets_ = false;
     // Appendix C §6 entry fix-up: destination Off -> column <= 1.
     if (mode == 1 && ci < kSampleInstrumentCount && iedit::autoType(app_.instruments[ci], dest) == 0 && column > 1)
         column = 1;
@@ -169,10 +276,25 @@ void InstrumentScreen::valueText(int c, char* out, int cap, float* frac, bool* b
             std::snprintf(out, size_t(cap), "%d", o);
             *frac = float(o) / 100.0f;
         } else {
-            const int v = m.cc[c - 2] > 130 ? 130 : m.cc[c - 2];
-            // Appendix C §7 list 0xa6750: CC number + role name, PC, AT.
-            midicc::ccValueName(m.cc[c - 2], out, cap);
-            *frac = float(v) / 130.0f;
+            const int slotIdx = c - 2;   // 0..5 for CC A..F
+            if (app_.hasCcTemplate()) {
+                if (m.cc[slotIdx] == kTemplateProgramSlot) {
+                    // Program Change: display "Program" and set fraction from MIDI channel program
+                    uint8_t prog = app_.midiChProgram(uint8_t(ci - kFirstMidiInstrument));
+                    copyStr(out, size_t(cap), "Program");
+                    *frac = prog == 0xFF ? 0.0f : float(prog) / 127.0f;
+                } else {
+                    const int tslot = ccFieldSlot(gCcTemplate, m.cc[slotIdx], uint8_t(slotIdx));
+                    copyStr(out, size_t(cap), tslot >= 0 ? ccSlotLabel(gCcTemplate, uint8_t(tslot)) : "---");
+                    // The live template value, not MidiInstrument::extra.
+                    *frac = tslot >= 0 ? float(gCcTemplate.values[tslot]) / 127.0f : 0.0f;
+                }
+            } else {
+                const int v = m.cc[slotIdx] > 130 ? 130 : m.cc[slotIdx];
+                // Appendix C §7 list 0xa6750: CC number + role name, PC, AT.
+                midicc::ccValueName(m.cc[slotIdx], out, cap);
+                *frac = float(v) / 130.0f;
+            }
         }
         return;
     }
@@ -278,9 +400,29 @@ void InstrumentScreen::edit(int c, int d, bool tap) {
     if (mode == 3) {
         const int idx = ci - kFirstMidiInstrument;
         MidiInstrument m = a.project.midiInstrument(idx);
-        if (c == 0) m.velocity = uint8_t(clampi(m.velocity + d, 0, 127));
-        else if (c == 1) m.extra[0] = uint8_t(clampi(clampi(m.extra[0], 0, 100) + d, 0, 100));
-        else m.cc[c - 2] = uint8_t(clampi(clampi(m.cc[c - 2], 0, 130) + clampi(d, -10, 10), 0, 130));
+        if (c == 0) {
+            m.velocity = uint8_t(clampi(m.velocity + d, 0, 127));
+        } else if (c == 1) {
+            m.extra[0] = uint8_t(clampi(clampi(m.extra[0], 0, 100) + d, 0, 100));
+        } else if (a.hasCcTemplate()) {
+            // Sweep the live value of the template slot this field addresses
+            // (the values live in gCcTemplate, not in the project).
+            if (m.cc[c - 2] == kTemplateProgramSlot) {
+                // Program Change: step the program number
+                a.stepProgram(d > 0 ? 1 : -1);
+                return;
+            }
+            const int tslot = ccFieldSlot(gCcTemplate, m.cc[c - 2], uint8_t(c - 2));
+            if (tslot >= 0) {
+                uint8_t& live = gCcTemplate.values[tslot];
+                live = stepCcRange(gCcTemplate.slots[tslot], live, d);
+                a.sendCcSlot(uint8_t(tslot), live);
+            }
+            return;
+        } else {
+            // Stock mode: m.cc[c-2] holds the CC number (0..130).
+            m.cc[c - 2] = uint8_t(clampi(clampi(m.cc[c - 2], 0, 130) + clampi(d, -10, 10), 0, 130));
+        }
         a.project.setMidiInstrument(idx, m);
         a.markProjectDirty();
         return;
@@ -314,7 +456,17 @@ void InstrumentScreen::reset(int c) {
         MidiInstrument m = a.project.midiInstrument(idx), def;
         if (c == 0) m.velocity = def.velocity;           // reset 127
         else if (c == 1) m.extra[0] = 0;                  // Offset reset 0
-        else m.cc[c - 2] = def.cc[c - 2];
+        else if (a.hasCcTemplate()) {
+            // Back to the slot's default value, sent to the synth.
+            const int tslot = ccFieldSlot(gCcTemplate, m.cc[c - 2], uint8_t(c - 2));
+            if (tslot >= 0) {
+                gCcTemplate.values[tslot] = gCcTemplate.slots[tslot].defaultVal;
+                a.sendCcSlot(uint8_t(tslot), gCcTemplate.values[tslot]);
+            }
+            return;
+        } else {
+            m.cc[c - 2] = def.cc[c - 2];
+        }
         a.project.setMidiInstrument(idx, m);
         a.markProjectDirty();
         return;
@@ -345,6 +497,7 @@ void InstrumentScreen::reset(int c) {
 }
 
 void InstrumentScreen::refreshBar() {
+    App& a = app_;
     BottomBar& b = ui_.bar;
     b.clear();
     char v[24];
@@ -368,9 +521,23 @@ void InstrumentScreen::refreshBar() {
     // 050505 strip [S snap 011, Part 2 C5].
     b.stripBg = wg::mix(0x000000, ui_.th().slot(slot::kStrip + 1), 128);
     if (mode == 3) {
-        for (int i = 0; i < 8; ++i) {
-            valueText(i, v, sizeof(v), &fr, &bi);
-            b.set(i, kMidi[i], v);
+        if (!midiTemplatePage_) {
+            // Page 1: 8 clean columns (Velocity, Offset, CC A..CC F).
+            for (int i = 0; i < 8; ++i) {
+                valueText(i, v, sizeof(v), &fr, &bi);
+                b.set(i, kMidi[i], v);
+            }
+        } else {
+            // Page 2: F1 Presets/Templates, F2 Load, F3 Save, F5 Prog -,
+            // F6 Prog +, F8 Back; F4 / F7 unused.
+            const bool has = a.hasCcTemplate();
+            const bool canLoad = col0Presets_ ? (has && presetSaved()) : templateCount_ > 0;
+            b.set(0, col0Presets_ ? "Templates" : "Presets", "", has);
+            b.set(1, "Load", "", canLoad);
+            b.set(2, "Save", "", has);
+            b.set(4, "Prog -", "", has);
+            b.set(5, "Prog +", "", has);
+            b.set(7, "Back");
         }
         return;
     }
@@ -404,14 +571,153 @@ void InstrumentScreen::refreshBar() {
     b.label[7].hidden = true;
 }
 
+// ---- MIDI template Page 2 (templates / presets, group tiles, parameters) ----
+
+// Column 0 cursor: templates wrap, presets clamp. Moving never recalls a
+// preset; F2 (Load) or the jog-wheel push does.
+void InstrumentScreen::moveCol0(int d) {
+    if (col0Presets_ && app_.hasCcTemplate()) {
+        presetSel_ = clampi(presetSel_ + d, 0, kPresetSlots - 1);
+    } else if (templateCount_ > 0) {
+        templateSel_ = ((templateSel_ + d) % templateCount_ + templateCount_) % templateCount_;
+    }
+}
+
+void InstrumentScreen::moveParamRow(int d) {
+    if (gCcTemplate.groupCount == 0) return;
+    const int nr = page2RowCount(midiGroup_);
+    midiParamRow_ = uint8_t(clampi(int(midiParamRow_) + d, 0, nr > 0 ? nr - 1 : 0));
+    midiListTop_ = wg::listFollow(int(midiParamRow_), nr, wg::listVisibleRows(wg::kPanelH), midiListTop_);
+}
+
+// Left/Right: enter the group tiles from column 0, walk them, and leave them
+// again past the first tile.
+void InstrumentScreen::moveGroup(int d) {
+    const int count = int(gCcTemplate.groupCount);
+    if (midiPane_ == MidiPane::Templates) {
+        if (d > 0 && app_.hasCcTemplate() && count > 0) {
+            midiPane_ = MidiPane::Groups;
+            midiGroup_ = uint8_t(clampi(int(midiGroup_), 0, count - 1));
+            midiParamRow_ = 0;
+            midiListTop_ = 0;
+        }
+        return;
+    }
+    const int next = clampi(int(midiGroup_), 0, count > 0 ? count - 1 : 0) + d;
+    if (count == 0 || next < 0) {
+        midiPane_ = MidiPane::Templates;
+    } else if (next < count) {
+        midiGroup_ = uint8_t(next);
+        midiParamRow_ = 0;
+        midiListTop_ = 0;
+    }
+}
+
+// Edit the highlighted parameter row: the jog wheel steps it, a push flips a
+// Toggle. Program / Bank rows have no value here (F6 / F7 step the program).
+void InstrumentScreen::adjustHighlighted(int d, bool push) {
+    const int row = page2RowAt(midiGroup_, int(midiParamRow_));
+    if (row < 0) return;
+    const CcSlot& s = gCcTemplate.slots[row];
+    uint8_t& val = gCcTemplate.values[row];
+    const CcControlType ct = ccSlotControlType(gCcTemplate, row);
+    if (push) {
+        if (ct != CcControlType::Toggle) return;
+        val = val ? 0 : 127;
+    } else if (ct == CcControlType::Toggle) {
+        val = (d > 0) ? 127 : 0;
+    } else if (ct == CcControlType::Enum) {
+        const int idx = clampi(ccSlotValueToIndex(gCcTemplate, row, val) + clampi(d, -1, 1), 0, ccSlotOptionCount(gCcTemplate, row) - 1);
+        val = ccSlotIndexToValue(gCcTemplate, row, idx);
+    } else {
+        val = stepCcRange(s, val, d);
+    }
+    app_.sendCcSlot(uint8_t(row), val);
+}
+
+// Save: writes the highlighted preset slot (the slot last highlighted in the
+// Presets list when the Templates list is shown).
+void InstrumentScreen::savePreset() {
+    if (!app_.saveCcPreset(kPresetNames[presetSel_])) return;
+    scanPresets();
+    col0Presets_ = true;
+    midiPane_ = MidiPane::Templates;
+}
+
+void InstrumentScreen::page2FKey(int f) {
+    App& a = app_;
+    const bool has = a.hasCcTemplate();
+    switch (f) {
+        case 0:   // F1: column 0 shows Templates <-> Presets
+            if (!has) break;
+            col0Presets_ = !col0Presets_;
+            if (col0Presets_) scanPresets();
+            else scanTemplates();
+            midiPane_ = MidiPane::Templates;
+            break;
+        case 1: loadSelectedCol0Item(); break;   // F2: Load
+        case 2:                                  // F3: Save
+            if (has) savePreset();
+            break;
+        case 4:                                  // F5 / F6: Prog -/+ (wraps 0..127)
+        case 5:
+            if (has) a.stepProgram(f == 4 ? -1 : 1);
+            break;
+        case 7:                                  // F8: Back to Page 1
+            midiTemplatePage_ = false;
+            midiPane_ = MidiPane::Templates;
+            break;
+        default: break;                          // F4 / F7: unused
+    }
+}
+
+// Page 2 keys. False = not ours (Play, Shift, ... reach Screen::onButton).
+bool InstrumentScreen::page2Button(uint8_t id, uint8_t state) {
+    if (btn::isFKey(id)) {
+        if (state == kPress) page2FKey(id);
+        return true;   // both edges of F1..F8 belong to this page
+    }
+    if (state != kPress) return false;
+    switch (id) {
+        case btn::Up:
+        case btn::Down: {
+            const int d = id == btn::Down ? 1 : -1;
+            if (midiPane_ == MidiPane::Templates) moveCol0(d);
+            else moveParamRow(d);
+            return true;
+        }
+        case btn::Left: moveGroup(-1); return true;
+        case btn::Right: moveGroup(1); return true;
+        case btn::EncPush:
+            if (midiPane_ == MidiPane::Templates) loadSelectedCol0Item();
+            else adjustHighlighted(0, true);
+            return true;
+        case btn::Delete:   // back to Page 1
+            midiTemplatePage_ = false;
+            midiPane_ = MidiPane::Templates;
+            return true;
+        default: return false;
+    }
+}
+
 void InstrumentScreen::onButton(uint8_t id, uint8_t state) {
     App& a = app_;
+    ensureMidiChannelUiSynced();
+    const bool pickerOpen = ui_.picker.isOpen();
     if (id == btn::InstrParams) {
-        // Own module key toggles Parameters <-> Automation (appendix C §1).
+        // Own module key toggles Parameters <-> Automation (appendix C §1);
+        // on a MIDI instrument it flips between Page 1 and the template page.
         if (state == kPress && mode != 3) {
             mode = mode == 0 ? 1 : 0;
             effects = false;
             column = 0;
+        } else if (state == kPress && !pickerOpen) {
+            midiTemplatePage_ = !midiTemplatePage_;
+            midiPane_ = MidiPane::Templates;
+            if (midiTemplatePage_) {
+                scanTemplates();
+                column = 0;
+            }
         }
         refreshBar();
         return;
@@ -439,7 +745,16 @@ void InstrumentScreen::onButton(uint8_t id, uint8_t state) {
         refreshBar();
         return;
     }
-    if (ui_.picker.isOpen()) return;
+    if (pickerOpen) return;
+    if (mode == 3 && midiTemplatePage_ && page2Button(id, state)) {
+        refreshBar();
+        return;
+    }
+    if (mode == 3 && !midiTemplatePage_ && a.hasCcTemplate() && state == kPress &&
+        column >= 2 && (id == btn::Up || id == btn::Down)) {
+        stepPage1Slot((id == btn::Down) ? 1 : -1);
+        return;
+    }
     if (btn::isFKey(id)) {
         const int f = id;
         if (state == kPress) {
@@ -545,8 +860,21 @@ bool InstrumentScreen::encoderOnList() const {
 #endif
 
 void InstrumentScreen::onEncoder(int d) {
+    App& a = app_;
+    ensureMidiChannelUiSynced();
     if (mode == 2) {
         mappingMove(d);
+        return;
+    }
+    if (mode == 3 && midiTemplatePage_) {
+        if (midiPane_ == MidiPane::Templates) moveCol0(d);
+        else adjustHighlighted(ui_.shift() ? d * 10 : d, false);
+        refreshBar();
+        ui_.dirty();
+        return;
+    }
+    if (mode == 3 && a.hasCcTemplate() && column >= 2 && d != 0) {
+        stepPage1Slot(d);
         return;
     }
     // Several held F-keys edit all their columns at once (appendix C §3).
@@ -676,8 +1004,209 @@ void InstrumentScreen::drawMapping(Gfx& g) {
     else g.frame(401, 80, 297, 342, th.accent, 2);
 }
 
+void InstrumentScreen::ensureMidiChannelUiSynced() {
+    app_.syncCcTemplateForCurrentInstrument();
+    const int ch = app_.activeMidiChannel();
+    if (ch < 0 || ch == int(lastUiMidiCh_)) return;
+
+    lastUiMidiCh_ = int8_t(ch);
+    column = clampi(column, 0, columns() - 1);
+    midiGroup_ = 0;
+    midiParamRow_ = 0;
+    midiListTop_ = 0;
+    col0Presets_ = false;
+    scanTemplates();   // sets templateSel_ to match app_.ccTemplateNameForChannel(uint8_t(ch))
+    scanPresets();     // refreshes presetMask_ for the active template stem
+    if (!app_.hasCcTemplate()) midiPane_ = MidiPane::Templates;   // pick a template on an unconfigured channel
+}
+
+void InstrumentScreen::loadSelectedCol0Item() {
+    App& a = app_;
+    midiPane_ = MidiPane::Templates;
+    if (col0Presets_ && a.hasCcTemplate()) {
+        if (presetSaved()) a.loadCcPreset(kPresetNames[presetSel_]);
+        return;   // stay on the preset row until Right enters the group tiles
+    }
+
+    if (templateSel_ == 0) {
+        a.clearCcTemplate();
+        col0Presets_ = false;
+    } else if (templateSel_ > 0 && templateSel_ < templateCount_ &&
+               a.loadCcTemplateForInstrument(templateNames_[templateSel_])) {
+        scanPresets();
+        midiGroup_ = 0;
+    midiParamRow_ = 0;
+    midiListTop_ = 0;
+        midiPane_ = MidiPane::Groups;
+    }
+}
+
+void InstrumentScreen::scanTemplates() {
+    copyStr(templateNames_[0], sizeof(templateNames_[0]), "Default");
+    templateCount_ = scanStemList("Patches/MIDI", ".ccmap", templateNames_[0], sizeof(templateNames_[0]), 1, kMaxTemplateList);
+    templateSel_ = 0;
+    // Highlight the active MIDI channel's assigned template (0 = Default).
+    const int ch = app_.activeMidiChannel();
+    if (ch >= 0) {
+        const char* stem = app_.ccTemplateNameForChannel(uint8_t(ch));
+        if (stem[0] != '\0') {
+            for (int i = 1; i < templateCount_; ++i) {
+                if (std::strcmp(templateNames_[i], stem) == 0) {
+                    templateSel_ = i;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+void InstrumentScreen::scanPresets() {
+    presetMask_ = 0;
+    for (int i = 0; i < kPresetSlots; ++i)
+        if (app_.ccPresetExists(kPresetNames[i])) presetMask_ = uint16_t(presetMask_ | (1u << i));
+}
+
+// Directory scan for scanTemplates(): lists files in
+// `dir` ending in `ext` and writes their stems into out[i * stride] for i in
+// [startIdx, maxCount). Returns the new count (startIdx when the folder is
+// missing). Hidden entries (macOS "._x" sidecars) and stems that do not fit
+// `stride` are skipped rather than truncated into a different name.
+int InstrumentScreen::scanStemList(const char* dir, const char* ext, char* out, size_t stride,
+                                   int startIdx, int maxCount) {
+    struct Ctx {
+        const char* ext;
+        char* out;
+        size_t stride;
+        int count;
+        int maxCount;
+    } ctx{ext, out, stride, startIdx, maxCount};
+    auto fn = [](const IStorage::DirEntry& e, void* p) -> bool {
+        Ctx* c = static_cast<Ctx*>(p);
+        if (e.isDir || e.name[0] == '.' || c->count >= c->maxCount || !endsWithAsciiCI(e.name, c->ext)) return true;
+        const size_t stemLen = std::strlen(e.name) - std::strlen(c->ext);
+        if (stemLen == 0 || stemLen >= c->stride) return true;
+        char* dst = c->out + size_t(c->count) * c->stride;
+        std::memcpy(dst, e.name, stemLen);
+        dst[stemLen] = '\0';
+        ++c->count;
+        return true;
+    };
+    return app_.fs().listDir(dir, fn, &ctx) >= 0 ? ctx.count : startIdx;
+}
+
+// Step the slot a CC A..F column addresses through the labelled template
+// slots (wrapping), from both Up/Down and the jog wheel on Page 1.
+void InstrumentScreen::stepPage1Slot(int delta) {
+    App& a = app_;
+    const uint8_t ci = a.currentInstrument();
+    const SlotList slots = labelledSlots();
+    if (!isMidiInstrument(ci) || slots.n == 0) return;
+    const int idx = ci - kFirstMidiInstrument;
+    MidiInstrument m = a.project.midiInstrument(idx);
+    const uint8_t raw = m.cc[column - 2];
+    const int cur = (raw == kTemplateProgramSlot) ? int(kTemplateProgramSlot) : ccFieldSlot(gCcTemplate, raw, uint8_t(column - 2));
+    const int pos = cur >= 0 ? slots.posOf(uint8_t(cur)) : 0;
+    m.cc[column - 2] = slots.idx[((pos + delta) % slots.n + slots.n) % slots.n];
+    a.project.setMidiInstrument(idx, m);
+    a.markProjectDirty();
+    refreshBar();
+    ui_.dirty();
+}
+
+void InstrumentScreen::drawMidiTemplatePage(Gfx& g) {
+    App& a = app_;
+    const Theme& th = ui_.th();
+
+    // The title is drawn by draw(). Column 0: template list or preset list.
+    {
+        const char* items[kMaxTemplateList];
+        int count = 0;
+        int sel = 0;
+        if (col0Presets_ && a.hasCcTemplate()) {
+            for (int i = 0; i < kPresetSlots; ++i) items[i] = kPresetNames[i];
+            count = kPresetSlots;
+            sel = presetSel_;
+        } else {
+            for (int i = 0; i < templateCount_; ++i) items[i] = templateNames_[i];
+            count = templateCount_;
+            sel = templateSel_;
+        }
+        listColumn(g, th, 0, 1, items, count, sel);
+    }
+
+    if (!a.hasCcTemplate()) {
+        // No template: draw empty column panels only (no full-height strokes
+        // behind Column 0 or Columns 4..7).
+        return;
+    }
+
+    // Columns 1..3: 3 x 5 grid of dynamic group tiles (up to 15). Tiles are
+    // the dense groupNames[0..groupCount-1] array; unselected tiles render as
+    // plain centered text (1 text command each) to stay inside the FT81x
+    // display-list budget. Only the selected tile gets a focus border.
+    constexpr int kGridCols = 3;
+    constexpr int kGridRows = 5;
+    constexpr int kTilePadX = 4;
+    constexpr int kTileTopOffset = 8;
+    constexpr int kTileH = 34;
+    constexpr int kTileGapY = 6;
+
+    const int gridX = wg::columnX(1);
+    const int gridW = wg::columnX(4) - gridX;   // spans Columns 1..3
+    const int cellW = gridW / kGridCols;
+    wg::panel(g, th, gridX, wg::kPanelY, gridW, wg::kPanelH);
+    const uint32_t focus = th.slot(slot::kFocusFrame);
+    for (uint8_t idx = 0; idx < gCcTemplate.groupCount && idx < kGridCols * kGridRows; ++idx) {
+        const int col = idx % kGridCols;
+        const int row = idx / kGridCols;
+        const int tx = gridX + col * cellW + kTilePadX;
+        const int ty = wg::kPanelY + kTileTopOffset + row * (kTileH + kTileGapY);
+        const int tw = cellW - 2 * kTilePadX;
+        const bool selected = (idx == int(midiGroup_) && midiPane_ == MidiPane::Groups);
+        const char* label = ccGroupLabel(gCcTemplate, idx);
+        if (selected) {
+            wg::key(g, th, tx, ty, tw, kTileH, label, true, wg::kThemeColour, focus);
+        } else {
+            g.text(tx + tw / 2, ty + kTileH / 2, kFont3, th.slot(slot::kList + 4), label,
+                   IDisplay::kOptCenter);
+        }
+    }
+
+    // Columns 4..7: parameter list for the selected group + right-edge meter.
+    const int lx = wg::columnX(4);
+    const int lw = wg::columnW(3);
+    const int nr = page2RowCount(midiGroup_);
+    wg::ListView v;
+    v.x = lx;
+    v.w = lw;
+    v.count = nr;
+    v.sel = int(midiParamRow_);
+    midiListTop_ = wg::listFollow(int(midiParamRow_), nr, wg::listVisibleRows(v.h), midiListTop_);
+    v.top = midiListTop_;
+    v.selStyle = wg::ListSel::kWhite;
+    wg::list(g, th, v);
+
+    const uint32_t white = th.slot(slot::kList + 4), dim = th.slot(slot::kBottomLabel);
+    const int visible = wg::listVisibleRows(v.h);
+    for (int k = 0; k < visible && midiListTop_ + k < nr; ++k) {
+        const int i = midiListTop_ + k;
+        char line[48];
+        page2RowText(page2RowAt(midiGroup_, i), line, sizeof(line));
+        const int y = v.y + 17 + wg::kListRowH * k;
+        const bool rowSel = (i == int(midiParamRow_) && midiPane_ == MidiPane::Groups);
+        g.text(lx + 13, y, kFont1, rowSel ? white : dim, line, IDisplay::kOptCenterY);
+    }
+
+    // Right-edge vertical meter for the highlighted row.
+    if (midiPane_ == MidiPane::Groups && nr > 0)
+        barColumn(g, th, 7, page2RowFrac(page2RowAt(midiGroup_, int(midiParamRow_))), false, true);
+}
+
 void InstrumentScreen::draw(Gfx& g) {
     App& a = app_;
+    // Sync template state when the active MIDI channel changes (from any
+    // screen, picker, or shortcut) before drawing.
+    ensureMidiChannelUiSynced();
     // Values may change from outside (MIDI CC, appendix C §8): rebuild the bar.
     refreshBar();
     if (mode == 2) {
@@ -686,17 +1215,36 @@ void InstrumentScreen::draw(Gfx& g) {
     }
     const Theme& th = ui_.th();
     const uint8_t ci = a.currentInstrument();
-    char title[48], sub[48];
-    if (mode == 3) std::snprintf(title, sizeof(title), "MIDI Instrument Parameters");
-    else if (mode == 1) std::snprintf(title, sizeof(title), "Instrument Automation 2/2");
-    else if (effects) std::snprintf(title, sizeof(title), "Instrument Effects");
-    else std::snprintf(title, sizeof(title), "Instrument Parameters 1/2");
+    char titleBuf[64], sub[96];
+    const char* title = "Instrument Parameters 1/2";
+    if (mode == 3) {
+        if (!midiTemplatePage_) title = "MIDI Instrument Parameters";
+        else if (a.hasCcTemplate()) {
+            std::snprintf(titleBuf, sizeof(titleBuf), "MIDI: %.31s", a.ccTemplate().name);
+            title = titleBuf;
+        } else title = "MIDI Template 2/2";
+    } else if (mode == 1) title = "Instrument Automation 2/2";
+    else if (effects) title = "Instrument Effects";
     if (ci < kSampleInstrumentCount)
         std::snprintf(sub, sizeof(sub), "%d. %s%s", ci + 1, a.instrPresent[ci] ? a.instruments[ci].name : "(empty)",
                       a.streamed(ci) ? " (SD)" : "");   // SD streaming badge
     else if (isSynthInstrument(ci)) synthui::slotLabel(a, synthSlotOf(ci), sub, sizeof(sub));
-    else std::snprintf(sub, sizeof(sub), "%d. MIDI Channel %d", ci + 1, ci - kFirstMidiInstrument + 1);
+    else if (mode == 3 && a.hasCcTemplate()) {
+        const CcTemplate& tm = a.ccTemplate();
+        const uint8_t prog = a.midiChProgram(uint8_t(ci - kFirstMidiInstrument));
+        char pbuf[8];
+        if (prog != 0xFF) std::snprintf(pbuf, sizeof(pbuf), "%d", int(prog));
+        else copyStr(pbuf, sizeof(pbuf), "--");
+        std::snprintf(sub, sizeof(sub), "%d. Ch%d [%.31s] P:%s", ci + 1,
+                      ci - kFirstMidiInstrument + 1, tm.name, pbuf);
+    } else {
+        std::snprintf(sub, sizeof(sub), "%d. MIDI Channel %d", ci + 1, ci - kFirstMidiInstrument + 1);
+    }
     ui_.drawTitle(g, title, sub);
+    if (mode == 3 && midiTemplatePage_) {
+        drawMidiTemplatePage(g);
+        return;
+    }
     char v[24];
     float fr;
     bool bi;
@@ -732,6 +1280,10 @@ void InstrumentScreen::draw(Gfx& g) {
     } else {
         const Instrument& in = a.instruments[ci % kSampleInstrumentCount];
         const int n = columns();
+        // Page 1 CC lists show the labelled template slots, 14 rows around
+        // the addressed slot (built once, not per column).
+        SlotList slots;
+        if (mode == 3 && a.hasCcTemplate()) slots = labelledSlots();
         for (int c = 0; c < n; ++c) {
             drawn[c] = true;
             if (mode == 0 && !effects && c == 4) {
@@ -741,7 +1293,37 @@ void InstrumentScreen::draw(Gfx& g) {
             }
             if (mode == 3 && c >= 2) {
                 const MidiInstrument m = a.project.midiInstrument(ci - kFirstMidiInstrument);
-                ccListColumn(g, th, c, clampi(m.cc[c - 2], 0, midicc::kCcValueCount - 1));
+                if (!a.hasCcTemplate()) {
+                    ccListColumn(g, th, c, clampi(m.cc[c - 2], 0, midicc::kCcValueCount - 1));
+                } else if (slots.n == 0) {
+                    drawn[c] = false;   // no labelled slot: leave the empty panel
+                } else {
+                    constexpr int kRows = 12;
+                    int tslot = ccFieldSlot(gCcTemplate, m.cc[c - 2], uint8_t(c - 2));
+                    int pos = tslot >= 0 ? slots.posOf(uint8_t(tslot)) : 0;
+                    // Adjust pos if the current slot is Program (last in list)
+                    if (m.cc[c - 2] == kTemplateProgramSlot) {
+                        pos = slots.posOf(kTemplateProgramSlot);
+                    }
+                    const int win = slots.n < kRows ? slots.n : kRows;
+                    // Start position: center the Program slot in view, or use normal centering
+                    const int start = clampi(pos - win / 2, 0, slots.n - win);
+                    char shortBuf[kRows][8];
+                    const char* labs[kRows];
+                    for (int i = 0; i < win; ++i) {
+                        uint8_t slotId = slots.idx[start + i];
+                        if (slotId == kTemplateProgramSlot) {
+                            // Render "Program" for the built-in Program Change slot
+                            std::memcpy(shortBuf[i], "Program", 7);
+                        } else {
+                            // 7 visible characters fit a column.
+                            std::strncpy(shortBuf[i], ccSlotLabel(gCcTemplate, slotId), 7);
+                        }
+                        shortBuf[i][7] = '\0';
+                        labs[i] = shortBuf[i];
+                    }
+                    listColumn(g, th, c, 1, labs, win, pos - start);
+                }
                 continue;
             }
             valueText(c, v, sizeof(v), &fr, &bi);

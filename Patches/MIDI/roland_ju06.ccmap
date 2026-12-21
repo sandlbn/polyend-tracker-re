@@ -1,0 +1,424 @@
+; Roland Boutique JU-06 MIDI CC template
+; Path: Patches/MIDI/roland_ju06.ccmap
+; All 35 parameters use native mode=cc
+; Tile order (first-seen): DCO, VCF, VCA, ENV, LFO, FX, Perf.
+
+[synth]
+name=RolandJU06
+channel_base=0
+device_id=0
+program_base=0
+
+; --- DCO ---
+[slot.0]
+group=DCO
+label=DCO Range
+type=enum
+mode=cc
+cc=12
+min=0
+max=127
+options=16|8|4
+default=64
+encoding=7bit
+checksum=none
+
+[slot.1]
+group=DCO
+label=DCO Saw Sw
+type=toggle
+options=Off|On
+mode=cc
+cc=17
+min=0
+max=127
+default=127
+encoding=7bit
+checksum=none
+
+[slot.2]
+group=DCO
+label=DCO PWM Sw
+type=toggle
+options=Off|On
+mode=cc
+cc=16
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.3]
+group=DCO
+label=PWM Lvl
+type=range
+mode=cc
+cc=14
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.4]
+group=DCO
+label=PWM Src
+type=enum
+mode=cc
+cc=15
+min=0
+max=127
+options=LFO|Manual|Env
+default=64
+encoding=7bit
+checksum=none
+
+[slot.5]
+group=DCO
+label=DCO LFO
+type=range
+mode=cc
+cc=13
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.6]
+group=DCO
+label=DCO Sub
+type=range
+mode=cc
+cc=18
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.7]
+group=DCO
+label=Noise Lvl
+type=range
+mode=cc
+cc=19
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+; --- VCF ---
+[slot.8]
+group=VCF
+label=VCF Cutoff
+type=range
+mode=cc
+cc=74
+min=0
+max=127
+default=127
+encoding=7bit
+checksum=none
+
+[slot.9]
+group=VCF
+label=VCF Reso
+type=range
+mode=cc
+cc=71
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.10]
+group=VCF
+label=HPF Cutoff
+type=range
+mode=cc
+cc=20
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.11]
+group=VCF
+label=VCF EnvPol
+type=toggle
+options=Pos|Neg
+mode=cc
+cc=21
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.12]
+group=VCF
+label=VCF EnvDep
+type=range
+mode=cc
+cc=22
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.13]
+group=VCF
+label=VCF LFO
+type=range
+mode=cc
+cc=23
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.14]
+group=VCF
+label=VCF KeyFlw
+type=range
+mode=cc
+cc=24
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+; --- VCA ---
+[slot.15]
+group=VCA
+label=VCA Env Sw
+type=toggle
+options=Gate|Env
+mode=cc
+cc=25
+min=0
+max=127
+default=127
+encoding=7bit
+checksum=none
+
+[slot.16]
+group=VCA
+label=VCA Level
+type=range
+mode=cc
+cc=26
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
+
+; --- ENV (Strict ADSR Order) ---
+[slot.17]
+group=ENV
+label=Env Attack
+type=range
+mode=cc
+cc=73
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.18]
+group=ENV
+label=Env Decay
+type=range
+mode=cc
+cc=75
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.19]
+group=ENV
+label=Env Sus
+type=range
+mode=cc
+cc=27
+min=0
+max=127
+default=127
+encoding=7bit
+checksum=none
+
+[slot.20]
+group=ENV
+label=Env Rel
+type=range
+mode=cc
+cc=72
+min=0
+max=127
+default=15
+encoding=7bit
+checksum=none
+
+; --- LFO ---
+[slot.21]
+group=LFO
+label=LFO Rate
+type=range
+mode=cc
+cc=3
+min=0
+max=127
+default=40
+encoding=7bit
+checksum=none
+
+[slot.22]
+group=LFO
+label=LFO Delay
+type=range
+mode=cc
+cc=9
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+; --- FX (Chorus & Delay) ---
+[slot.23]
+group=FX
+label=Chorus Sw
+type=enum
+mode=cc
+cc=93
+min=0
+max=127
+options=Off|I|II|I+II
+encoding=7bit
+checksum=none
+
+[slot.24]
+group=FX
+label=Delay Time
+type=range
+mode=cc
+cc=82
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.25]
+group=FX
+label=Delay Fdbk
+type=range
+mode=cc
+cc=83
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.26]
+group=FX
+label=Delay Lvl
+type=range
+mode=cc
+cc=91
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+; --- Perf ---
+[slot.27]
+group=Perf
+label=Modulation
+type=range
+mode=cc
+cc=1
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.28]
+group=Perf
+label=Porta Sw
+type=toggle
+options=Off|On
+mode=cc
+cc=65
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.29]
+group=Perf
+label=Porta Time
+type=range
+mode=cc
+cc=5
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.30]
+group=Perf
+label=Expression
+type=range
+mode=cc
+cc=11
+min=0
+max=127
+default=127
+encoding=7bit
+checksum=none
+
+[slot.31]
+group=Perf
+label=Hold
+type=toggle
+options=Off|On
+mode=cc
+cc=64
+min=0
+max=127
+encoding=7bit
+checksum=none
+
+[slot.32]
+group=Perf
+label=Assign Mod
+type=enum
+mode=cc
+cc=86
+min=0
+max=127
+options=Poly|Solo|Unison
+encoding=7bit
+checksum=none
+
+[slot.33]
+group=Perf
+label=Bend Range
+type=range
+mode=cc
+cc=87
+min=0
+max=24
+default=2
+encoding=7bit
+checksum=none
+
+[slot.34]
+group=Perf
+label=Volume
+type=range
+mode=cc
+cc=7
+min=0
+max=127
+default=100
+encoding=7bit
+checksum=none
