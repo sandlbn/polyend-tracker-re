@@ -274,15 +274,7 @@ bool EditorScreen::preview(int note, bool plainIfFull) {
         if (!plainIfFull) return false;
         // No room for the processed preview: play the selection as it is,
         // from the sample itself (stock pads play the sample).
-        const int16_t* cur = a.bank.data(slot_) + s0;
-        a.previewPitched(cur, stereo ? cur + len : nullptr, sel, note);
-        previewPlaying = true;
-        playS0_ = s0;
-        playSel_ = sel;
-        playOut_ = sel;
-        headAt_ = 0;
-        refreshBar();
-        return true;
+        return playSelection(note);
     }
     int16_t* out = a.bank.tail() + keep;
     if (previewState == 0) {
@@ -307,16 +299,43 @@ bool EditorScreen::preview(int note, bool plainIfFull) {
     return true;
 }
 
+bool EditorScreen::playSelection(int note) {
+    App& a = app_;
+    if (inert || !a.bank.loaded(slot_)) return false;
+    stopPreview();
+    const uint32_t len = a.bank.frames(slot_);
+    uint32_t s0, s1;
+    selection(&s0, &s1);
+    const int16_t* cur = a.bank.data(slot_) + s0;
+    a.previewPitched(cur, a.bank.stereo(slot_) ? cur + len : nullptr, s1 - s0, note);
+    previewPlaying = true;
+    playS0_ = s0;
+    playSel_ = s1 - s0;
+    playOut_ = s1 - s0;
+    headAt_ = 0;
+    refreshBar();
+    return true;
+}
+
+// Pads and MIDI notes: on page 1 (the effect list) the selection as it is;
+// an effect with parameters is only processed on its parameters page, where
+// Preview is. Issue #78: browsing the list and playing a pad processed and
+// played the highlighted effect before its settings were opened [I]. The
+// effects without parameters (Crop, Reverse, Fade In/Out) have no such page
+// (F6 applies them), so the list plays them processed, heard before Apply.
+bool EditorScreen::audition(int note) {
+    return (page == 2 || sfx::effect(effect).params == 0) ? preview(note, true) : playSelection(note);
+}
+
 void EditorScreen::onPad(uint8_t pad, uint8_t state) {
-    // Pads audition the sample being edited, like the Preview button: the
-    // processed selection (crop and the current effect, not applied), cut
-    // when the pad is released. Before, pads played the instrument through
+    // Pads audition the sample being edited: the selection (audition()),
+    // cut when the pad is released. Before, pads played the instrument through
     // the Sample Playback points and envelope, so an edit was only heard
     // after the job finished (user report) [I]. 2.x: at the pad's note
     // (App::padNote, note 60 = own pitch), as the recorder pads play.
     if (state == kPress) {
         const uint8_t n = app_.padNote(pad);
-        if (n != PadNotes::kNoNote && preview(n, true)) padPreview_ = pad;   // piano layout gaps play nothing
+        if (n != PadNotes::kNoNote && audition(n)) padPreview_ = pad;   // piano layout gaps play nothing
     } else if (state == kRelease && previewPlaying && padPreview_ == int(pad)) {
         padPreview_ = -1;
         stopPreview();
@@ -326,12 +345,12 @@ void EditorScreen::onPad(uint8_t pad, uint8_t state) {
 
 bool EditorScreen::onMidiNote(uint8_t note, uint8_t velocity, bool on) {
     // spec 17 §1.3 owner 3: the editor preview (0x4ade8 / 0x48f00). SPEC GAP
-    // (§1.12 leaves the owner semantics to the screen): a note-on starts the
-    // F7 preview of the processed selection at its own pitch (the note number
+    // (§1.12 leaves the owner semantics to the screen): a note-on plays the
+    // selection as the pads do (audition()) at its own pitch (the note number
     // and velocity are not used), and that note's note-off stops it.
     (void)velocity;
     if (on) {
-        if (preview(60, true)) midiNote_ = note;
+        if (audition(60)) midiNote_ = note;
     } else if (previewPlaying && midiNote_ == int(note)) {
         stopPreview();
         refreshBar();
