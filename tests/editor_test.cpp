@@ -462,7 +462,49 @@ TEST(editor_effect_list_does_not_process_the_effect) {
     h.run(10);
     h.tap(btn::F6);   // back to the list
     CHECK_EQ(e.page, 1);
-    padPlaysThePlainSample(5, 1);   // the processed preview is kept for Preview
+    // previewState stays 1: the plain audition reads the sample, not the
+    // processed buffer, so Preview on page 2 replays it without processing.
+    padPlaysThePlainSample(5, 1);
+    CHECK(slot0(a) == src);
+}
+
+// Effects without parameters (Crop, Reverse, Fade In, Fade Out) have no
+// parameters page: F6 applies them at once. Pads and MIDI notes on the list
+// play them processed, so they can be heard before Apply.
+TEST(editor_effects_without_parameters_are_heard_on_the_list) {
+    Harness h;
+    App& a = *h.app;
+    const auto src = addNoise(h, "n.wav", 30000);
+    CHECK(a.importSample("n.wav", 0));
+    a.setCurrentInstrument(0);
+    h.tap(btn::SampleEditor);
+    EditorScreen& e = ed(h);
+    h.tap(btn::F8);   // focus the list
+    h.tap(btn::Down);
+    h.tap(btn::Down);
+    CHECK_EQ(e.effect, int(sfx::kReverse));
+    CHECK_STR(a.ui.bar.label[5].top, "Apply");
+    h.push(InputEvent::kPadDown, 5);
+    h.run(10);
+    CHECK(a.engine.previewBufferActive());
+    CHECK(a.engine.previewBufferLeft() != a.bank.data(0));   // the processed copy
+    CHECK_EQ(e.previewState, 1);
+    CHECK_EQ(a.engine.previewBufferLeft()[0], src[src.size() - 1]);   // reversed
+    h.push(InputEvent::kPadUp, 5);
+    h.run(10);
+    CHECK(!a.engine.previewBufferActive());
+    CHECK(slot0(a) == src);   // heard, not applied
+    CHECK(!e.undoAvail);
+    // A MIDI note too.
+    e.effect = sfx::kFadeIn;
+    a.cfg.notesIn = 1;
+    h.midi.in.insert(h.midi.in.end(), {uint8_t(0x90), uint8_t(60), uint8_t(100)});
+    h.run(10);
+    CHECK(a.engine.previewBufferActive());
+    CHECK(a.engine.previewBufferLeft() != a.bank.data(0));
+    CHECK_EQ(e.previewState, 1);
+    h.midi.in.insert(h.midi.in.end(), {uint8_t(0x80), uint8_t(60), uint8_t(0)});
+    h.run(10);
     CHECK(slot0(a) == src);
 }
 

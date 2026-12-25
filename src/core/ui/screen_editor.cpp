@@ -320,10 +320,14 @@ bool EditorScreen::playSelection(int note) {
 }
 
 // Pads and MIDI notes: on page 1 (the effect list) the selection as it is;
-// the effect is only processed on its parameters page, where Preview is.
-// Issue #78: browsing the list and playing a pad processed and played the
-// highlighted effect before its settings were opened [I].
-bool EditorScreen::audition(int note) { return page == 2 ? preview(note, true) : playSelection(note); }
+// an effect with parameters is only processed on its parameters page, where
+// Preview is. Issue #78: browsing the list and playing a pad processed and
+// played the highlighted effect before its settings were opened [I]. The
+// effects without parameters (Crop, Reverse, Fade In/Out) have no such page
+// (F6 applies them), so the list plays them processed, heard before Apply.
+bool EditorScreen::audition(int note) {
+    return (page == 2 || sfx::effect(effect).params == 0) ? preview(note, true) : playSelection(note);
+}
 
 void EditorScreen::onPad(uint8_t pad, uint8_t state) {
     // Pads audition the sample being edited: the selection (audition()),
