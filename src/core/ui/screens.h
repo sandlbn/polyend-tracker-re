@@ -139,9 +139,12 @@ private:
     void noteKey(uint8_t id, uint8_t state);    // Note popup F1..F8 (play / pick / Shift window shift)
     void noteKeysOff();
     void writeFxPad(const SelRect& r, int pad);   // FX column pad: type (Fx key held) or value
-    uint8_t lastFxType() const;                   // FX id of the last FX type (pf::kLastFxType)
-    uint8_t lastFxValue() const;                  // its last used value, else its default
-    void rememberFx(const SelRect& r);            // after an FX edit: the target's first cell
+    uint8_t lastFxType() const;                   // FX id of the last chosen FX type (pf::kLastFxType)
+    void setLastFxType(uint8_t type);             // a type choice (None and Z leave the byte)
+    uint8_t stampFxType() const;                  // the FX the encoder push / list stamp [I]
+    uint8_t stampFxValue() const;
+    void touchFx(const SelRect& r);               // after an FX edit: the target's first cell
+    void colKeyUsed();                            // a held column key worked as a modifier
     void transport();
     void fillButton(uint8_t id);
     void fillDelta(int d, bool wrap = false);
@@ -168,9 +171,12 @@ private:
     int len() const;
     int lastNote() const;
 
-    // Issue #186: the value of the FX used last, for that FX type (the type
-    // itself is pf::kLastFxType); stamped on empty FX cells [I].
-    uint8_t lastFxValType_ = 0, lastFxValue_ = 0;
+    // Issue #186: the FX touched last (written or edited; type + value),
+    // screen state shared by Fx1 and Fx2, stamped by the encoder push and
+    // offered by the Fx list on an empty cell [I]. pf::kLastFxType stays
+    // the last type choice, as on stock.
+    uint8_t touchFxType_ = 0, touchFxValue_ = 0;
+    bool pickUsed_ = false;         // the open list was moved or a pad picked
     uint8_t colKey_ = 0;            // column key waiting for its hold popup
     uint32_t colKeyAt_ = 0;
     uint8_t pickerKey_ = 0;
