@@ -298,8 +298,8 @@ TEST(sample_screens_display_list_budget) {
     CHECK(a.ui.lastDlWords() < 2048);
 }
 
-// Pads in the Sample Editor audition the sample being edited (the processed
-// selection, like Preview), not the instrument through the Sample Playback
+// Pads in the Sample Editor audition the sample being edited (the selection;
+// processed on the parameters page, like Preview), not the instrument through the Sample Playback
 // points and envelope; releasing the pad stops it at once (user report).
 TEST(editor_pads_audition_the_edit) {
     Harness h;
@@ -369,7 +369,9 @@ TEST(editor_preview_follows_moved_markers) {
     a.setCurrentInstrument(0);
     h.tap(btn::SampleEditor);
     EditorScreen& e = ed(h);
-    e.effect = 1;   // Crop: the preview is the selection itself
+    e.effect = sfx::kAmplifier;   // gain 1.00: the processed preview is the selection itself
+    h.tap(btn::F6);               // its parameters page: pads play the processed preview
+    CHECK_EQ(e.page, 2);
     h.push(InputEvent::kPadDown, 0);
     h.run(10);
     h.push(InputEvent::kPadUp, 0);
@@ -387,6 +389,81 @@ TEST(editor_preview_follows_moved_markers) {
     CHECK(same);                                       // from the new start
     h.push(InputEvent::kPadUp, 0);
     h.run(10);
+}
+
+// Issue #78: moving through the effect list (Up/Down, the encoder, F7/F8)
+// only selects; pads and MIDI notes on the list play the selection as it is.
+// The effect is processed only on its parameters page (Preview, pads, MIDI)
+// or by Apply. Before, a pad on the list ran the highlighted effect
+// ("Processing") and played it before its settings were opened.
+TEST(editor_effect_list_does_not_process_the_effect) {
+    Harness h;
+    App& a = *h.app;
+    const auto src = addNoise(h, "n.wav", 30000);
+    CHECK(a.importSample("n.wav", 0));
+    a.setCurrentInstrument(0);
+    h.tap(btn::SampleEditor);
+    EditorScreen& e = ed(h);
+    const int16_t* sample = a.bank.data(0);
+    auto padPlaysThePlainSample = [&](uint8_t pad, int state = 0) {
+        h.push(InputEvent::kPadDown, pad);
+        h.run(10);
+        CHECK(a.engine.previewBufferActive());
+        CHECK(a.engine.previewBufferLeft() == a.bank.data(0));   // from the sample, not a processed copy
+        CHECK_EQ(e.previewState, state);                         // nothing (new) was processed
+        h.push(InputEvent::kPadUp, pad);
+        h.run(10);
+        CHECK(!a.engine.previewBufferActive());
+    };
+    // Browse Normalizer -> Overdrive with every list control.
+    h.tap(btn::F8);   // focus the list (Normalizer)
+    CHECK_EQ(e.focus, 3);
+    CHECK_EQ(e.effect, int(sfx::kNormalizer));
+    padPlaysThePlainSample(5);
+    for (int i = 0; i < 4; ++i) h.tap(btn::Down);
+    CHECK_EQ(e.effect, int(sfx::kOverdrive));
+    padPlaysThePlainSample(5);
+    h.enc(-4);
+    CHECK_EQ(e.effect, int(sfx::kNormalizer));
+    h.tap(btn::F8);
+    h.tap(btn::F7);
+    h.enc(4);
+    h.tap(btn::Up);
+    h.tap(btn::Down);
+    CHECK_EQ(e.effect, int(sfx::kOverdrive));
+    CHECK_EQ(e.page, 1);
+    CHECK_EQ(e.previewState, 0);
+    CHECK(!a.engine.previewBufferActive());
+    CHECK(!e.undoAvail);
+    CHECK(slot0(a) == src);   // nothing applied
+    CHECK(a.bank.data(0) == sample);
+    // A MIDI note on the list plays the plain selection too.
+    a.cfg.notesIn = 1;
+    h.midi.in.insert(h.midi.in.end(), {uint8_t(0x90), uint8_t(60), uint8_t(100)});
+    h.run(10);
+    CHECK(a.engine.previewBufferActive());
+    CHECK(a.engine.previewBufferLeft() == a.bank.data(0));
+    CHECK_EQ(e.previewState, 0);
+    h.midi.in.insert(h.midi.in.end(), {uint8_t(0x80), uint8_t(60), uint8_t(0)});
+    h.run(10);
+    CHECK(!a.engine.previewBufferActive());
+    // The parameters page (F6) is where the effect is heard: a pad plays the
+    // processed preview there, and Back returns to the plain sample.
+    h.tap(btn::F6);
+    CHECK_EQ(e.page, 2);
+    CHECK_EQ(e.previewState, 0);   // opening the page processes nothing
+    CHECK(!a.engine.previewBufferActive());
+    h.push(InputEvent::kPadDown, 5);
+    h.run(10);
+    CHECK(a.engine.previewBufferActive());
+    CHECK(a.engine.previewBufferLeft() != a.bank.data(0));
+    CHECK_EQ(e.previewState, 1);
+    h.push(InputEvent::kPadUp, 5);
+    h.run(10);
+    h.tap(btn::F6);   // back to the list
+    CHECK_EQ(e.page, 1);
+    padPlaysThePlainSample(5, 1);   // the processed preview is kept for Preview
+    CHECK(slot0(a) == src);
 }
 
 // 2.x: pads play the edit preview at their note (pad -> note map, note 60 =
