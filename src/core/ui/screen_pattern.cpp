@@ -257,6 +257,28 @@ int PatternScreen::lastNote() const {
     return n < 0 ? 48 : n;
 }
 
+uint8_t PatternScreen::lastFxType() const {
+    return kFxMenuOrder[clampi(app_.project.u8(pf::kLastFxType), 0, kFxCount - 1)];
+}
+
+uint8_t PatternScreen::lastFxValue() const {
+    const uint8_t t = lastFxType();
+    return t == lastFxValType_ ? lastFxValue_ : pops::fxDefaultValue(t);
+}
+
+// Issue #186: an FX written or edited on a step becomes the last used FX:
+// its type (pf::kLastFxType, as stock sets it from the type choices) and
+// its value [I]. A Z is not a stored type (other firmware reads the byte).
+void PatternScreen::rememberFx(const SelRect& r) {
+    const StepFx& f = app_.pattern().tracks[r.t0].steps[r.s0].fx[fxSlotForColumn(col)];
+    const uint8_t t = fxLogicalType(f.type, f.value);
+    const int order = pops::fxOrderIndex(t);
+    if (t == 0 || order >= kFxCount) return;
+    app_.project.setU8(pf::kLastFxType, uint8_t(order));
+    lastFxValType_ = t;
+    lastFxValue_ = fxLogicalValue(f.type, f.value);
+}
+
 void PatternScreen::start(int opt) {
     (void)opt;
     focus = -1;
@@ -795,9 +817,15 @@ void PatternScreen::onButton(uint8_t id, uint8_t state) {
                 } else if (col == 1) {
                     pops::writeInstrument(a.pattern(), r, a.currentInstrument());
                 } else if (ui_.isDown(col == 2 ? btn::Fx1 : btn::Fx2)) {
-                    pops::writeFxType(a.pattern(), r, col, kFxMenuOrder[clampi(a.project.u8(pf::kLastFxType), 0, kFxCount - 1)]);
+                    pops::writeFxType(a.pattern(), r, col, lastFxType());
+                    rememberFx(r);
                 } else {
+                    // Stock: value 0 into the FX already there. An empty cell
+                    // gets the last used FX with its last value, as the Note
+                    // column gets the last note (issue #186) [I].
                     pops::writeFxValue(a.pattern(), r, col, 0);
+                    pops::fillEmptyFx(a.pattern(), r, col, lastFxType(), lastFxValue());
+                    rememberFx(r);
                 }
                 a.patternEdited();
                 advance();
@@ -1213,14 +1241,9 @@ void PatternScreen::editEncoder(int d) {
         if (r.single()) a.setCurrentInstrument(a.pattern().tracks[r.t0].steps[r.s0].instrument);
     } else {
         const bool typeMode = ui_.isDown(col == 2 ? btn::Fx1 : btn::Fx2);
-        if (typeMode) {
-            pops::stepFxType(a.pattern(), r, col, d);
-            const StepFx& f = a.pattern().tracks[r.t0].steps[r.s0].fx[fxSlotForColumn(col)];
-            const int order = pops::fxOrderIndex(fxLogicalType(f.type, f.value));
-            if (order < kFxCount) a.project.setU8(pf::kLastFxType, uint8_t(order));   // other firmware reads it
-        } else {
-            pops::stepFxValue(a.pattern(), r, col, d);
-        }
+        if (typeMode) pops::stepFxType(a.pattern(), r, col, d);
+        else pops::stepFxValue(a.pattern(), r, col, d);
+        rememberFx(r);   // the type is pf::kLastFxType (other firmware reads it)
     }
     a.patternEdited();
 }
@@ -1384,10 +1407,17 @@ void PatternScreen::writeFxPad(const SelRect& r, int pad) {
         pops::writeFxType(a.pattern(), r, col, kFxMenuOrder[order]);
         if (order < kFxCount) a.project.setU8(pf::kLastFxType, uint8_t(order));   // other firmware reads it
     } else {
+        // Stock manual ("Detailed application of an effect to an empty
+        // step"): on an empty step the pad writes the chosen (last) FX type
+        // with the pad's value; on a step holding an FX, only the value.
         const StepFx& cur = a.pattern().tracks[r.t0].steps[r.s0].fx[slot];
-        const uint8_t type = fxLogicalType(cur.type, cur.value);
+        const uint8_t last = lastFxType();
+        uint8_t type = fxLogicalType(cur.type, cur.value);
+        if (type == 0) type = last;
         pops::writeFxValue(a.pattern(), r, col, pops::fxValueFromPad(type, pad));
+        pops::fillEmptyFx(a.pattern(), r, col, last, pops::fxValueFromPad(last, pad));
     }
+    rememberFx(r);
 }
 
 // ---------------------------------------------------------------------------
@@ -1420,8 +1450,12 @@ void PatternScreen::openPicker(int which) {
                       synthui::popupPosition(a.currentInstrument()), instrItem, &a);
         }
     } else {
+        // On the cursor's FX, or on an empty step the last FX type, as the
+        // Note popup opens on the last note: the release writes it (stock
+        // manual: holding Fx alone selects the current FX type; issue #186).
         const int slot = fxSlotForColumn(which);
-        pop_.open(3, "FX", kFxListCount, pops::fxOrderIndex(fxLogicalType(st.fx[slot].type, st.fx[slot].value)), fxItem, this);
+        const uint8_t t = fxLogicalType(st.fx[slot].type, st.fx[slot].value);
+        pop_.open(3, "FX", kFxListCount, pops::fxOrderIndex(t ? t : lastFxType()), fxItem, this);
         pop_.setDescription(fxItemHelp);
     }
     // Stock popup header band over the title bar (Ui; Part 2 §7.2).
@@ -1529,6 +1563,7 @@ void PatternScreen::commitPicker() {
             r.t0 = r.t1 = track;
             a.pushUndo();
             pops::writeFxType(a.pattern(), r, col, kFxMenuOrder[v]);
+            rememberFx(r);
             a.patternEdited();
         }
     }
