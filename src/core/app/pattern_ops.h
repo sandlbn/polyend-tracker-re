@@ -51,6 +51,11 @@ void writeNote(Pattern& p, const SelRect& r, int note, uint8_t curInstr);
 void writeInstrument(Pattern& p, const SelRect& r, uint8_t instr);
 void writeFxType(Pattern& p, const SelRect& r, int col, uint8_t type);
 void writeFxValue(Pattern& p, const SelRect& r, int col, uint8_t value);
+// Only the empty FX cells (type none) of the rectangle get `type` with `value`
+// (clamped to its range); cells holding an FX keep it.
+void fillEmptyFx(Pattern& p, const SelRect& r, int col, uint8_t type, uint8_t value);
+// The value an FX type gets when it is written: its default, inside the range.
+uint8_t fxDefaultValue(uint8_t type);
 // Encoder note edit / transpose. Returns the resulting note of a single cell (or -1).
 int stepNote(Pattern& p, const SelRect& r, int delta, uint8_t curInstr);
 void stepInstrument(Pattern& p, const SelRect& r, int delta);
