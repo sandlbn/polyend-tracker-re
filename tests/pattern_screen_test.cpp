@@ -109,13 +109,15 @@ TEST(z_from_a_pad_and_the_last_fx_type_stays_a_stored_type) {
 
 // Issue #186 (comment): an FX used on one step can be stamped on a blank
 // step, as the last note and the current instrument are. On an empty FX
-// cell in edit mode:
-//  - the encoder push writes the last used FX with its last value [I];
-//  - a pad writes the last FX type with the pad's value (stock manual,
-//    "Detailed application of an effect to an empty step");
-//  - holding Fx1/Fx2 alone opens the list on the last FX type, and the
-//    release writes it with its default value (stock manual).
-// Before, all three left the cell empty (the list opened on "None").
+// cell in edit mode (one cell, not a selection):
+//  - a pad writes the last chosen FX type (pf::kLastFxType) with the pad's
+//    value (stock manual, "Detailed application of an effect to an empty
+//    step"; MANUAL_AUDIT 5.16);
+//  - the encoder push writes the FX touched last with its value [I];
+//  - Fx1/Fx2 held into its list opens on the FX touched last [I]; the
+//    release writes it only when the list was used or the key was held
+//    for 500 ms, as the Note key, with the touched value [I].
+// Before, all of them left the cell empty (the list opened on "None").
 TEST(fx_stamp_last_used_on_a_blank_step) {
     Harness h;
     App& a = *h.app;
@@ -129,12 +131,13 @@ TEST(fx_stamp_last_used_on_a_blank_step) {
     h.down(btn::Fx1);
     h.enc(3);
     h.up(btn::Fx1);
+    CHECK_EQ(p.col, 2);
     CHECK_EQ(type(0), int(FxId::Panning));
     const int def = fx(0).value;
     h.enc(10);   // its value
     const int used = fx(0).value;
     CHECK(used != def);
-    // Encoder push on a blank step: the last FX and its last value.
+    // Encoder push on a blank step: the FX touched last with its value.
     p.step = 4;
     h.tap(btn::EncPush);
     CHECK_EQ(type(4), int(FxId::Panning));
@@ -153,25 +156,26 @@ TEST(fx_stamp_last_used_on_a_blank_step) {
     h.tap(btn::EncPush);
     CHECK_EQ(type(10), int(FxId::Panning));
     CHECK_EQ(int(fx(10).value), used2);
-    // Fx1 held alone on a blank step: the list opens on the last FX type and
-    // the release writes it with its default value.
+    // Fx1 held 500 ms on a blank step: the list opens on the FX touched last
+    // and the release writes it with the touched value.
     p.step = 12;
     h.down(btn::Fx1);
-    h.run(250);
+    h.run(550);
     CHECK(p.popup().isOpen());
     CHECK_EQ(p.popup().cursor(), pops::fxOrderIndex(uint8_t(FxId::Panning)));
     h.up(btn::Fx1);
     CHECK(!p.popup().isOpen());
     CHECK_EQ(type(12), int(FxId::Panning));
-    CHECK_EQ(int(fx(12).value), def);
-    // A different type chosen with the Fx key held becomes the one stamped,
-    // with its default value until its value is edited.
-    p.step = 14;
+    CHECK_EQ(int(fx(12).value), used2);
+    // Another type picked in the list gets its default value.
+    p.step = 13;
     h.down(btn::Fx1);
-    h.enc(2);   // None -> Off -> Volume
+    h.run(250);
+    h.enc(-1);   // Panning -> Volume
     h.up(btn::Fx1);
-    CHECK_EQ(type(14), int(FxId::Volume));
-    const int volDef = fx(14).value;
+    CHECK_EQ(type(13), int(FxId::Volume));
+    const int volDef = fx(13).value;
+    CHECK_EQ(volDef, int(pops::fxDefaultValue(uint8_t(FxId::Volume))));
     p.step = 16;
     h.tap(btn::EncPush);
     CHECK_EQ(type(16), int(FxId::Volume));
@@ -186,6 +190,201 @@ TEST(fx_stamp_last_used_on_a_blank_step) {
     h.pad(20);
     CHECK_EQ(type(0), int(FxId::Panning));
     CHECK_EQ(int(fx(0).value), int(pops::fxValueFromPad(uint8_t(FxId::Panning), 20)));
+}
+
+// A plain Fx press that only lasts past the list delay (180 ms) on an empty
+// step writes nothing: the release writes only when the list was used (the
+// encoder, the arrows or a pad) or the key was held 500 ms. On a step that
+// holds an FX the release keeps writing the list's choice.
+TEST(fx_slow_press_on_a_blank_step_writes_nothing) {
+    Harness h;
+    App& a = *h.app;
+    PatternScreen& p = pe(h);
+    auto fx = [&](int s) -> const StepFx& { return a.pattern().tracks[0].steps[s].fx[fxSlotForColumn(2)]; };
+    auto type = [&](int s) { return int(fxLogicalType(fx(s).type, fx(s).value)); };
+    h.tap(btn::Rec);
+    h.tap(btn::Fx1);
+    h.down(btn::Fx1);
+    h.enc(3);   // Panning on step 0
+    h.up(btn::Fx1);
+    CHECK_EQ(type(0), int(FxId::Panning));
+    p.step = 2;
+    h.down(btn::Fx1);
+    h.run(300);
+    CHECK(p.popup().isOpen());
+    h.up(btn::Fx1);
+    CHECK(!p.popup().isOpen());
+    CHECK_EQ(type(2), 0);
+    // Moved away and back: used, so the release writes.
+    h.down(btn::Fx1);
+    h.run(250);
+    h.enc(1);
+    h.enc(-1);
+    h.up(btn::Fx1);
+    CHECK_EQ(type(2), int(FxId::Panning));
+    // A pad picking an entry is a use too.
+    p.step = 3;
+    h.down(btn::Fx1);
+    h.run(250);
+    h.pad(2);   // Volume
+    h.up(btn::Fx1);
+    CHECK_EQ(type(3), int(FxId::Volume));
+    // A step holding an FX: the release writes the choice as before.
+    p.step = 0;
+    h.down(btn::Fx1);
+    h.run(250);
+    h.enc(-1);   // Panning -> Volume
+    h.up(btn::Fx1);
+    CHECK_EQ(type(0), int(FxId::Volume));
+}
+
+// A held column key used as a modifier (Delete, the encoder, ...) no longer
+// opens its list, so its release writes nothing: before, the list opened
+// after 180 ms anyway and the release wrote its choice on the step the
+// cursor had moved to (or put back the FX the encoder had just removed).
+TEST(column_key_used_as_a_modifier_does_not_commit_its_list) {
+    Harness h;
+    App& a = *h.app;
+    PatternScreen& p = pe(h);
+    auto fx = [&](int s) -> const StepFx& { return a.pattern().tracks[0].steps[s].fx[fxSlotForColumn(2)]; };
+    auto type = [&](int s) { return int(fxLogicalType(fx(s).type, fx(s).value)); };
+    h.tap(btn::Rec);
+    h.tap(btn::Fx1);
+    h.down(btn::Fx1);
+    h.enc(3);   // Panning on step 0
+    h.up(btn::Fx1);
+    CHECK_EQ(type(0), int(FxId::Panning));
+    // (A) Fx1 held + Delete: step 0 cleared, the cursor advances; the
+    // release 300 ms later writes nothing on step 1.
+    p.step = 0;
+    h.down(btn::Fx1);
+    h.tap(btn::Delete);
+    CHECK_EQ(type(0), 0);
+    CHECK_EQ(p.step, a.stepJump());
+    h.run(300);
+    CHECK(!p.popup().isOpen());
+    h.up(btn::Fx1);
+    CHECK_EQ(type(0), 0);
+    CHECK_EQ(type(p.step), 0);
+    CHECK_EQ(type(1), 0);
+    // (B) Fx1 held, the encoder turns the FX back to None at once; the
+    // release 300 ms later leaves it empty.
+    p.step = 4;
+    h.down(btn::Fx1);
+    h.enc(3);   // None -> Panning
+    h.enc(-3);  // -> None
+    h.run(300);
+    CHECK(!p.popup().isOpen());
+    h.up(btn::Fx1);
+    CHECK_EQ(type(4), 0);
+    // Instr held + Delete: the instrument list does not open, the release
+    // writes no instrument on the next step.
+    h.tap(btn::Note);
+    p.step = 8;
+    Step& s8 = a.pattern().tracks[0].steps[8];
+    s8.note = 60;
+    s8.instrument = 5;
+    const Step s9 = a.pattern().tracks[0].steps[8 + a.stepJump()];
+    h.down(btn::Instr);
+    h.tap(btn::Delete);
+    h.run(300);
+    CHECK(!p.popup().isOpen());
+    h.up(btn::Instr);
+    const Step& n9 = a.pattern().tracks[0].steps[8 + a.stepJump()];
+    CHECK_EQ(int(n9.note), int(s9.note));
+    CHECK_EQ(int(n9.instrument), int(s9.instrument));
+}
+
+// A selection keeps the stock rule: pads and the encoder push change only
+// the cells that already hold an FX; the empty ones are not stamped.
+TEST(fx_stamp_only_on_a_single_cell) {
+    Harness h;
+    App& a = *h.app;
+    PatternScreen& p = pe(h);
+    auto fx = [&](int s) -> const StepFx& { return a.pattern().tracks[0].steps[s].fx[fxSlotForColumn(2)]; };
+    auto type = [&](int s) { return int(fxLogicalType(fx(s).type, fx(s).value)); };
+    h.tap(btn::Rec);
+    h.tap(btn::Fx1);
+    h.down(btn::Fx1);
+    h.enc(2);   // Volume on step 0
+    h.up(btn::Fx1);
+    CHECK_EQ(type(0), int(FxId::Volume));
+    p.step = 0;
+    p.anchorStep = 3;
+    p.anchorTrack = 0;
+    p.selState = 2;
+    h.pad(30);
+    CHECK_EQ(type(0), int(FxId::Volume));
+    CHECK_EQ(int(fx(0).value), int(pops::fxValueFromPad(uint8_t(FxId::Volume), 30)));
+    for (int s = 1; s <= 3; ++s) CHECK_EQ(type(s), 0);
+    p.step = 0;
+    p.anchorStep = 3;
+    p.selState = 2;
+    h.tap(btn::EncPush);
+    CHECK_EQ(type(0), int(FxId::Volume));
+    for (int s = 1; s <= 3; ++s) CHECK_EQ(type(s), 0);
+}
+
+// Stock: pf::kLastFxType follows the type choices only (Fx key + encoder /
+// pad, the list). Editing a value elsewhere changes the FX the encoder push
+// stamps [I], not that byte: Fx-held + encoder push still writes the chosen
+// type. Choosing None leaves the remembered type alone.
+TEST(fx_last_type_follows_type_choices_only) {
+    Harness h;
+    App& a = *h.app;
+    PatternScreen& p = pe(h);
+    auto fx = [&](int s) -> const StepFx& { return a.pattern().tracks[0].steps[s].fx[fxSlotForColumn(2)]; };
+    auto type = [&](int s) { return int(fxLogicalType(fx(s).type, fx(s).value)); };
+    const int volOrder = pops::fxOrderIndex(uint8_t(FxId::Volume));
+    StepFx& f2 = a.pattern().tracks[0].steps[2].fx[fxSlotForColumn(2)];
+    f2.type = uint8_t(FxId::Panning);
+    f2.value = 30;
+    h.tap(btn::Rec);
+    h.tap(btn::Fx1);
+    h.down(btn::Fx1);
+    h.pad(uint8_t(volOrder));   // Volume chosen on step 0
+    h.up(btn::Fx1);
+    CHECK_EQ(type(0), int(FxId::Volume));
+    CHECK_EQ(int(a.project.u8(pf::kLastFxType)), volOrder);
+    p.step = 2;
+    h.enc(1);   // nudge the Panning value
+    CHECK_EQ(int(fx(2).value), 31);
+    CHECK_EQ(int(a.project.u8(pf::kLastFxType)), volOrder);
+    // Fx1 held + encoder push: the chosen type, default value (stock).
+    p.step = 4;
+    h.down(btn::Fx1);
+    h.tap(btn::EncPush);
+    h.up(btn::Fx1);
+    CHECK_EQ(type(4), int(FxId::Volume));
+    CHECK_EQ(int(fx(4).value), int(pops::fxDefaultValue(uint8_t(FxId::Volume))));
+    // The plain encoder push stamps the FX touched last: the Panning nudge
+    // was before the Fx-held push, which touched Volume.
+    p.step = 6;
+    h.tap(btn::EncPush);
+    CHECK_EQ(type(6), int(FxId::Volume));
+    p.step = 2;
+    h.enc(1);
+    p.step = 8;
+    h.tap(btn::EncPush);
+    CHECK_EQ(type(8), int(FxId::Panning));
+    CHECK_EQ(int(fx(8).value), 32);
+    CHECK_EQ(int(a.project.u8(pf::kLastFxType)), volOrder);
+    // None picked with Fx1 + pad, or in the list, leaves the type alone.
+    p.step = 10;
+    h.down(btn::Fx1);
+    h.pad(0);
+    h.up(btn::Fx1);
+    CHECK_EQ(int(a.project.u8(pf::kLastFxType)), volOrder);
+    p.step = 0;
+    h.down(btn::Fx1);
+    h.run(250);
+    h.enc(-10);   // -> None
+    h.up(btn::Fx1);
+    CHECK_EQ(type(0), 0);
+    CHECK_EQ(int(a.project.u8(pf::kLastFxType)), volOrder);
+    p.step = 12;
+    h.pad(0);   // a pad on an empty step: the remembered type
+    CHECK_EQ(type(12), int(FxId::Volume));
 }
 
 TEST(grid_cell_text_two_digit_instrument) {
