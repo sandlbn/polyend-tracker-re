@@ -259,6 +259,40 @@ int PatternScreen::lastNote() const {
     return n < 0 ? 48 : n;
 }
 
+uint8_t PatternScreen::lastFxType() const {
+    return kFxMenuOrder[clampi(app_.project.u8(pf::kLastFxType), 0, kFxCount - 1)];
+}
+
+// A type choice (Fx key + encoder / pad, the list) sets pf::kLastFxType
+// (other firmware reads it). Picking None keeps the type remembered, and a
+// Z is not a stored type.
+void PatternScreen::setLastFxType(uint8_t type) {
+    const int order = pops::fxOrderIndex(type);
+    if (type != 0 && order > 0 && order < kFxCount) app_.project.setU8(pf::kLastFxType, uint8_t(order));
+}
+
+// Issue #186 [I]: the encoder push stamps the FX touched last with its
+// value; before any FX is touched, the last chosen type at its default.
+uint8_t PatternScreen::stampFxType() const { return touchFxType_ ? touchFxType_ : lastFxType(); }
+uint8_t PatternScreen::stampFxValue() const {
+    return touchFxType_ ? touchFxValue_ : pops::fxDefaultValue(lastFxType());
+}
+
+void PatternScreen::touchFx(const SelRect& r) {
+    const StepFx& f = app_.pattern().tracks[r.t0].steps[r.s0].fx[fxSlotForColumn(col)];
+    const uint8_t t = fxLogicalType(f.type, f.value);
+    if (t == 0) return;
+    touchFxType_ = t;
+    touchFxValue_ = fxLogicalValue(f.type, f.value);
+}
+
+// A key pressed while a column key is held makes it a modifier: it no
+// longer opens its hold list, so its release writes nothing (as a pad does).
+void PatternScreen::colKeyUsed() {
+    colKey_ = 0;
+    if (heldColKey_) colKeyUsed_ = true;
+}
+
 void PatternScreen::start(int opt) {
     (void)opt;
     focus = -1;
@@ -621,7 +655,10 @@ void PatternScreen::onButton(uint8_t id, uint8_t state) {
         if (id == pickerKey_ && state == kRelease) {
             commitPicker();
             releaseColKey(id);
-        } else if (state == kPress && popupMove(id)) ui_.dirty();
+        } else if (state == kPress && popupMove(id)) {
+            pickUsed_ = true;
+            ui_.dirty();
+        }
         else if (pop_.kind() == 0 && btn::isFKey(id)) noteKey(id, state);
         else if (pop_.kind() == 3 && state == kPress && (id == btn::F7 || id == btn::F8))
             pop_.toggleDescription();
@@ -732,6 +769,7 @@ void PatternScreen::onButton(uint8_t id, uint8_t state) {
             break;
         case btn::Delete:
             if (state != kPress || !edit()) break;
+            colKeyUsed();   // a held column key picks the column mode
             if (ui_.shift()) {
                 SelRect r = target();
                 a.pushUndo();
@@ -749,6 +787,7 @@ void PatternScreen::onButton(uint8_t id, uint8_t state) {
             break;
         case btn::Copy:
             if (state != kPress || !edit()) break;
+            colKeyUsed();
             a.pushUndo();   // spec 06 §0.4 item 1: snapshot in both cases
             if (ui_.shift()) {
                 if (!a.clipboardValid()) {
@@ -792,15 +831,23 @@ void PatternScreen::onButton(uint8_t id, uint8_t state) {
                     if (!a.seq.isPlaying()) a.seq.playSelection(r.s0, r.s1, r.t0, r.t1, false);
                     break;
                 }
+                colKeyUsed();
                 a.pushUndo();
                 if (col == 0) {
                     pops::writeNote(a.pattern(), r, lastNote(), a.currentInstrument());
                 } else if (col == 1) {
                     pops::writeInstrument(a.pattern(), r, a.currentInstrument());
                 } else if (ui_.isDown(col == 2 ? btn::Fx1 : btn::Fx2)) {
-                    pops::writeFxType(a.pattern(), r, col, kFxMenuOrder[clampi(a.project.u8(pf::kLastFxType), 0, kFxCount - 1)]);
+                    pops::writeFxType(a.pattern(), r, col, lastFxType());
+                    touchFx(r);
                 } else {
+                    // Stock: value 0 into the FX already there. One empty cell
+                    // gets the FX touched last with its value, as the Note
+                    // column gets the last note (issue #186) [I]; a selection
+                    // keeps the stock rule.
                     pops::writeFxValue(a.pattern(), r, col, 0);
+                    if (r.single()) pops::fillEmptyFx(a.pattern(), r, col, stampFxType(), stampFxValue());
+                    touchFx(r);
                 }
                 a.patternEdited();
                 advance();
@@ -987,6 +1034,7 @@ void PatternScreen::pageButton(int f, uint8_t state) {
                 return;
             }
             case 1:
+                colKeyUsed();
                 a.pushUndo();
                 pops::invert(a.pattern(), target(), heldColMode(false));
                 a.patternEdited();
@@ -1162,6 +1210,7 @@ bool PatternScreen::encoderOnList() const {
 void PatternScreen::onEncoder(int d) {
     if (patternHeld_) patternCombo_ = true;
     if (pop_.isOpen()) {   // spec 06 §1.6 step 3: the encoder scrolls the popup
+        pickUsed_ = true;
         pop_.move(d);
         if (pop_.kind() == 0) followNoteWindow();
         refreshBar();
@@ -1195,6 +1244,7 @@ void PatternScreen::onEncoder(int d) {
 void PatternScreen::editEncoder(int d) {
     App& a = app_;
     const SelRect r = target();
+    colKeyUsed();   // Fx key + encoder: the type; no list on its release
     a.pushUndo();
     if (col == 0) {
         if (d == 10 || d == -10) d = d > 0 ? 12 : -12;
@@ -1223,11 +1273,11 @@ void PatternScreen::editEncoder(int d) {
         if (typeMode) {
             pops::stepFxType(a.pattern(), r, col, d);
             const StepFx& f = a.pattern().tracks[r.t0].steps[r.s0].fx[fxSlotForColumn(col)];
-            const int order = pops::fxOrderIndex(fxLogicalType(f.type, f.value));
-            if (order < kFxCount) a.project.setU8(pf::kLastFxType, uint8_t(order));   // other firmware reads it
+            setLastFxType(fxLogicalType(f.type, f.value));
         } else {
             pops::stepFxValue(a.pattern(), r, col, d);
         }
+        touchFx(r);
     }
     a.patternEdited();
 }
@@ -1258,7 +1308,10 @@ void PatternScreen::onPad(uint8_t pad, uint8_t state) {
         return;
     }
     if (pop_.isOpen()) {   // the popup takes the pad (spec 06 §1.6 step 3)
-        if (state == kPress) popupPad(pad);
+        if (state == kPress) {
+            pickUsed_ = true;
+            popupPad(pad);
+        }
         return;
     }
     // Audition on the track voices, voiceId = pad number, search from the
@@ -1389,12 +1442,20 @@ void PatternScreen::writeFxPad(const SelRect& r, int pad) {
     if (ui_.isDown(col == 2 ? btn::Fx1 : btn::Fx2)) {
         const int order = pad < kFxListCount ? pad : kFxListCount - 1;
         pops::writeFxType(a.pattern(), r, col, kFxMenuOrder[order]);
-        if (order < kFxCount) a.project.setU8(pf::kLastFxType, uint8_t(order));   // other firmware reads it
+        setLastFxType(kFxMenuOrder[order]);
     } else {
+        // Stock manual ("Detailed application of an effect to an empty
+        // step"; MANUAL_AUDIT 5.16): on an empty step the pad writes the
+        // chosen (last) FX type with the pad's value; on a step holding an
+        // FX, only the value. A selection changes only the cells holding one.
         const StepFx& cur = a.pattern().tracks[r.t0].steps[r.s0].fx[slot];
-        const uint8_t type = fxLogicalType(cur.type, cur.value);
+        const uint8_t last = lastFxType();
+        uint8_t type = fxLogicalType(cur.type, cur.value);
+        if (type == 0) type = last;
         pops::writeFxValue(a.pattern(), r, col, pops::fxValueFromPad(type, pad));
+        if (r.single()) pops::fillEmptyFx(a.pattern(), r, col, last, pops::fxValueFromPad(last, pad));
     }
+    touchFx(r);
 }
 
 // ---------------------------------------------------------------------------
@@ -1405,6 +1466,7 @@ void PatternScreen::openPicker(int which) {
     pickerKey_ = colKey_;
     colKey_ = 0;
     if (heldColKey_) colKeyUsed_ = true;
+    pickUsed_ = false;
     const Step& st = a.pattern().tracks[track].steps[step];
     if (which == 0) {
         const int n = st.note >= 0 ? st.note : lastNote();
@@ -1428,8 +1490,11 @@ void PatternScreen::openPicker(int which) {
                       synthui::popupPosition(a.currentInstrument()), instrItem, &a);
         }
     } else {
+        // On the cursor's FX, or on an empty step the FX touched last, as
+        // the Note popup opens on the last note (issue #186) [I].
         const int slot = fxSlotForColumn(which);
-        pop_.open(3, "FX", kFxListCount, pops::fxOrderIndex(fxLogicalType(st.fx[slot].type, st.fx[slot].value)), fxItem, this);
+        const uint8_t t = fxLogicalType(st.fx[slot].type, st.fx[slot].value);
+        pop_.open(3, "FX", kFxListCount, pops::fxOrderIndex(t ? t : stampFxType()), fxItem, this);
         pop_.setDescription(fxItemHelp);
     }
     // Stock popup header band over the title bar (Ui; Part 2 §7.2).
@@ -1531,14 +1596,25 @@ void PatternScreen::commitPicker() {
             a.patternEdited();
         }
     } else if (kind == 3) {
-        if (v < kFxCount) a.project.setU8(pf::kLastFxType, uint8_t(v));   // other firmware reads it
+        // Issue #186 [I]: on an empty step the list opens on the FX touched
+        // last; a plain press that only outlasted the list delay must not
+        // stamp it. The release writes there only when the list was used or
+        // the key was held as long as the Note key (500 ms).
+        const StepFx& cur = a.pattern().tracks[track].steps[step].fx[fxSlotForColumn(col)];
+        const bool empty = fxLogicalType(cur.type, cur.value) == 0;
+        if (empty && !pickUsed_ && ui_.now() - colKeyAt_ < kNoteHoldMs) return;
+        const uint8_t type = kFxMenuOrder[v];
+        setLastFxType(type);
         a.markProjectDirty();
         if (edit()) {
             SelRect r;
             r.s0 = r.s1 = step;
             r.t0 = r.t1 = track;
             a.pushUndo();
-            pops::writeFxType(a.pattern(), r, col, kFxMenuOrder[v]);
+            pops::writeFxType(a.pattern(), r, col, type);
+            // The FX touched last keeps its value [I].
+            if (empty && type == touchFxType_) pops::writeFxValue(a.pattern(), r, col, touchFxValue_);
+            touchFx(r);
             a.patternEdited();
         }
     }

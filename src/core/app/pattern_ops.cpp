@@ -278,6 +278,19 @@ void writeFxType(Pattern& p, const SelRect& r, int col, uint8_t type) {
         }
 }
 
+uint8_t fxDefaultValue(uint8_t type) { return newFxValue(type); }
+
+void fillEmptyFx(Pattern& p, const SelRect& r, int col, uint8_t type, uint8_t value) {
+    if (!validRect(r) || col < 2 || type == 0) return;
+    const int slot = fxSlotForColumn(col);
+    const uint8_t v = uint8_t(clampi(value, seq::fxMin(type), seq::fxMax(type)));
+    for (int t = r.t0; t <= r.t1; ++t)
+        for (int s = r.s0; s <= r.s1; ++s) {
+            StepFx& f = p.tracks[t].steps[s].fx[slot];
+            if (fxLogicalType(f.type, f.value) == 0) setFx(f, type, v);
+        }
+}
+
 void writeFxValue(Pattern& p, const SelRect& r, int col, uint8_t value) {
     if (!validRect(r) || col < 2) return;
     const int slot = fxSlotForColumn(col);
