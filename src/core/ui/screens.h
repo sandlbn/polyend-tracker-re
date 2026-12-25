@@ -853,6 +853,8 @@ private:
     bool fits(uint32_t newFrames, uint32_t extraSamples, bool ask = true);
     void stopPreview();
     void selection(uint32_t* s0, uint32_t* s1) const;
+    bool playSelection(int note);   // the selection unprocessed, at `note`
+    bool audition(int note);        // pads / MIDI notes (screen_editor.cpp)
     uint32_t undoFrames_ = 0;
     bool undoStereo_ = false;
     uint8_t slot_ = 0;
