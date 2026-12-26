@@ -11,6 +11,12 @@
 #pragma once
 
 #include <cstdint>
+#if __has_include("ot_profile.h")
+#include "ot_profile.h"
+#endif
+#ifndef OT_SLOT_INSERTS
+#define OT_SLOT_INSERTS 0
+#endif
 
 namespace ot {
 namespace sfx {
@@ -72,7 +78,37 @@ struct EffectDesc {
     ParamDesc p[kMaxParams];
 };
 
+// The stock effects' table (index 0..kEffectCount-1; others: the first).
 const EffectDesc& effect(int i);
+
+// [I] Images with effect modules list them after the stock effects
+// (app/sample_fx_mod.h supplies them): indices kEffectCount and up. Their
+// processing is not here (sample_fx_mod.h runs them); sample_fx only
+// describes their parameters, through the accessors below, which take any
+// index of the list.
+// At most 16 (the host's built-in and card effects past that are not listed).
+constexpr int kMaxModuleFx = OT_SLOT_INSERTS ? 16 : 0;
+constexpr int kMaxEffects = kEffectCount + kMaxModuleFx;
+#if OT_SLOT_INSERTS
+// The module effects, k = 0..n-1 (nothing stored: asked on every call).
+// param() returns a value here and a reference without module effects: bind
+// it as `const ParamDesc&` either way.
+struct ExtraFx {
+    const char* (*name)(int k);
+    int (*params)(int k);
+    ParamDesc (*param)(int k, int p);
+};
+void setExtra(const ExtraFx* src, int n);   // n is clamped to kMaxModuleFx
+int effectCount();
+const char* effectName(int i);
+int paramCount(int i);
+ParamDesc param(int i, int p);
+#else
+inline int effectCount() { return kEffectCount; }
+inline const char* effectName(int i) { return effect(i).name; }
+inline int paramCount(int i) { return effect(i).params; }
+inline const ParamDesc& param(int i, int p) { return effect(i).p[p]; }
+#endif
 // Default parameter table (spec 06 §6.1 "17 x 9 default table").
 void defaults(int fx, float* params);
 float clampParam(int fx, int i, float v);
