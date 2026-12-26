@@ -3,7 +3,7 @@
 name = "full"
 variant = "v"                 # image PolyendTrackerOTv<ver>.ptf (24 characters)
 display_name = "Full"         # shown with the version: boot splash, Config, diag log
-flash_modules_max = 125000     # sum of the modules' declared flash_max_bytes
+flash_modules_max = 136000     # sum of the modules' declared flash_max_bytes
 
 modules = [
     { id = "ACD1", path = "modules/acd" },
@@ -13,7 +13,7 @@ modules = [
     { id = "WTF1", path = "modules/wtfm" },
     # Effects (opentracker-fx, next to opentracker-synths): master inserts run in this order
     # (as on IDM); the synth slot inserts are Drive, Chorus (BBD), Phaser, Tremolo, Bitcrush,
-    # Overdrive and Distortion.
+    # Overdrive, Distortion, Filter, Compressor, Ring Mod and Wavefold.
     { id = "DIRT", path = "../opentracker-fx/modules/dirt" },
     { id = "BBDC", path = "../opentracker-fx/modules/bbd" },
     { id = "TAPE", path = "../opentracker-fx/modules/tape" },
@@ -21,6 +21,9 @@ modules = [
     { id = "TREM", path = "../opentracker-fx/modules/tremolo" },  # slot insert only
     { id = "CRSH", path = "../opentracker-fx/modules/bitcrush" }, # slot insert only
     { id = "ODST", path = "../opentracker-fx/modules/overdrive" },   # slot inserts only
+    { id = "FILT", path = "../opentracker-fx/modules/filter" },      # slot insert only
+    { id = "COMP", path = "../opentracker-fx/modules/compressor" },  # slot insert only
+    { id = "RING", path = "../opentracker-fx/modules/ringfold" },    # slot inserts only
     # [I] Card modules: not in the image; make card builds them for the
     # card's Modules/ folder, host builds (tests, sim) compile them in.
     { id = "FM4S", path = "modules/fm4", card = true },

@@ -241,3 +241,62 @@ TEST(odst_provides_overdrive_and_distortion) {
     CHECK(ds->workBytes() > 0);
 }
 #endif
+
+#if defined(OT_MOD_FILT) && OT_MOD_FILT
+// FILT provides the Filter (FILT): six settings, the first (Type) and the
+// fourth (Mod) enums; no work memory.
+TEST(filt_provides_the_filter) {
+    IEffect* fx = mod::ModuleHost::instance().effectById("FILT");
+    CHECK(fx != nullptr);
+    if (!fx) return;
+    CHECK_STR(fx->name(), "Filter");
+    CHECK_EQ(fx->paramCount(), 6);
+    CHECK(fx->param(0).names != nullptr);
+    CHECK(fx->param(3).names != nullptr);
+    CHECK_STR(fx->param(0).label, "Type");
+    CHECK(fx->stateBytes() <= kEffectStateMax);
+    CHECK_EQ(fx->workBytes(), 0u);
+    CHECK(fx->tailFrames() > 0);
+}
+#endif
+
+#if defined(OT_MOD_COMP) && OT_MOD_COMP
+// COMP provides the Compressor (COMP): six settings, the first (Mode) an
+// enum; no work memory; the gain recovers through a silent tail.
+TEST(comp_provides_the_compressor) {
+    IEffect* fx = mod::ModuleHost::instance().effectById("COMP");
+    CHECK(fx != nullptr);
+    if (!fx) return;
+    CHECK_STR(fx->name(), "Compress");
+    CHECK_EQ(fx->paramCount(), 6);
+    CHECK(fx->param(0).names != nullptr);
+    CHECK_STR(fx->param(0).label, "Mode");
+    CHECK(fx->stateBytes() <= kEffectStateMax);
+    CHECK_EQ(fx->workBytes(), 0u);
+    CHECK(fx->tailFrames() > 0);
+}
+#endif
+
+#if defined(OT_MOD_RING) && OT_MOD_RING
+// RING provides Ring Mod (RING) and Wavefold (FOLD): the first setting an enum
+// each, no work memory; Ring Mod has no tail, Wavefold's DC block has one.
+TEST(ring_provides_ring_mod_and_wavefold) {
+    IEffect* rm = mod::ModuleHost::instance().effectById("RING");
+    IEffect* wf = mod::ModuleHost::instance().effectById("FOLD");
+    CHECK(rm != nullptr && wf != nullptr);
+    if (!rm || !wf) return;
+    CHECK_STR(rm->name(), "RingMod");
+    CHECK_STR(wf->name(), "Wavefold");
+    CHECK_EQ(rm->paramCount(), 5);
+    CHECK_EQ(wf->paramCount(), 6);
+    for (IEffect* fx : {rm, wf}) {
+        CHECK(fx->param(0).names != nullptr);
+        CHECK(fx->stateBytes() <= kEffectStateMax);
+        CHECK_EQ(fx->workBytes(), 0u);
+    }
+    CHECK_STR(rm->param(0).label, "Wave");
+    CHECK_STR(wf->param(0).label, "Shape");
+    CHECK_EQ(rm->tailFrames(), 0u);
+    CHECK(wf->tailFrames() > 0);
+}
+#endif

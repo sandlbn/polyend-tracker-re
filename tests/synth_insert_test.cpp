@@ -300,12 +300,13 @@ TEST(slot_inserts_not_in_this_build) { CHECK(true); }
 
 // The one firmware for every song (profile full) has the slot inserts and the
 // four flavours' insert effects: Drive, Chorus (BBD), Phaser, Tremolo, Bitcrush,
-// Overdrive and Distortion.
+// Overdrive, Distortion, Filter, Compressor, Ring Mod and Wavefold.
 #if defined(OT_PROFILE_NAME)
 #include "modules/module.h"
 TEST(full_image_has_slot_inserts) {
     if (std::strcmp(OT_PROFILE_NAME, "full") != 0) return;
     CHECK(OT_SLOT_INSERTS == 1);
-    for (const char* id : {"DRIV", "BBDC", "PHAS", "TREM", "CRSH", "OVDR", "DIST"}) CHECK(ot::mod::ModuleHost::instance().effectById(id) != nullptr);
+    for (const char* id : {"DRIV", "BBDC", "PHAS", "TREM", "CRSH", "OVDR", "DIST", "FILT", "COMP", "RING", "FOLD"})
+        CHECK(ot::mod::ModuleHost::instance().effectById(id) != nullptr);
 }
 #endif
