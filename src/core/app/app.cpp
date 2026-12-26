@@ -1,3 +1,6 @@
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("Os")
+#endif
 #include "app/app.h"
 #include "app/synth_chase.h"
 #include "app/synth_presets.h"
@@ -8,6 +11,7 @@
 
 #include "app/project_fields.h"
 #include "app/project_io.h"
+#include "app/midi_cc_template.h"
 #include "formats/file_io.h"
 #include "sdram_bss.h"
 #include "ui/screens.h"
@@ -17,6 +21,7 @@ namespace ot {
 namespace {
 constexpr uint32_t kAutosaveMs = 10000;   // OpenTracker: workspace autosave period
 constexpr uint32_t kConfigSaveMs = 5000;  // spec 05 §1.7 settings write-back
+
 }  // namespace
 
 #if defined(OT_TARGET_DEVICE) && OT_TARGET_DEVICE
@@ -87,6 +92,8 @@ bool App::init(const HalRefs& hal, const AppMemory& mem) {
     undo.attach(mem_.undo, mem_.undoNums, mem_.undoSlots);
     fileUndo.attach(mem_.fileUndo, mem_.fileUndoNums, mem_.fileUndoSlots);
     for (auto& in : instruments) in.setDefault();
+    resetCcTemplate(gCcTemplate);   // .sdram_bss starts zeroed: give the template its empty state
+    loadedTemplateCh_ = 0xFF;
     project.setDefault();
     names.clear();
     resetPatternStore();
@@ -487,6 +494,7 @@ void App::loop() {
         patternEdited();
     }
     serviceResample();
+    tickCcRecall();
     // Project manager (spec 05 §1.3 step 5, appendix E3/E4): one bounded
     // step of the running job, else the periodic autosave check.
     if (jobBusy()) serviceProjectJob();
@@ -1010,6 +1018,8 @@ void App::setCurrentInstrument(int i) {
         project.setU8(pf::kCurInstrument, uint8_t(i));
         markProjectDirty();
     }
+    // Authoritative per-channel template sync across all 16 MIDI voices.
+    syncCcTemplateForCurrentInstrument();
 }
 
 uint8_t App::stepJump() const {

@@ -1,12 +1,18 @@
 #include "host_midi.h"
 
 #include <cstdio>
+#include <cstdlib>
 
 #ifdef OT_SIM_ALSA
 #include <alsa/asoundlib.h>
 #endif
 
 namespace sim {
+
+static bool midiLogEnabled() {
+    static const bool on = (std::getenv("OT_SIM_MIDI_LOG") != nullptr);
+    return on;
+}
 
 #ifdef OT_SIM_ALSA
 struct HostMidi::Impl {
@@ -79,6 +85,14 @@ bool HostMidi::open() {
 }
 
 bool HostMidi::send(ot::MidiPortId port, const uint8_t* data, uint32_t len) {
+    if (midiLogEnabled() && data && len > 0) {
+        const char* portName = (port == ot::MidiPortId::kUsb) ? "USB" : "DIN";
+        std::fprintf(stderr, "[MIDI TX %s %uB]", portName, len);
+        for (uint32_t i = 0; i < len; ++i) {
+            std::fprintf(stderr, " %02X", data[i]);
+        }
+        std::fprintf(stderr, "\n");
+    }
 #ifdef OT_SIM_ALSA
     if (!impl_) return true;   // swallowed
     const int p = port == ot::MidiPortId::kUsb ? 1 : 0;

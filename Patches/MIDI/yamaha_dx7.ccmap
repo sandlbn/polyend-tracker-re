@@ -1,0 +1,1211 @@
+; Yamaha DX7 complete FM SysEx (145 slots)
+; Path: Patches/MIDI/yamaha_dx7.ccmap
+[synth]
+name=YamahaDX7
+channel_base=0
+device_id=0
+program_base=1
+
+[slot.0]
+group=Voice
+label=Algorithm
+type=enum
+mode=sysex
+msg=F0 43 10 01 06 vv F7
+min=0
+max=31
+default=0
+options=2Stk 2+4|2Stk 2f+4|2Stk 3+3|2Stk 3+3f|3Stk 2+2+2|3Stk 2x3f|2Car 2+Y4|2Car 2+Y4f|2Car 2f+Y4|2Car 3+Y3|2Car 3+Y3f
+options_more=2Car 2+4W|2Car 2+4Wf|2Car 2+T4|2Car 2f+T4|1Car Tree6|1Car Tr6f|1Car Tr6L|3Car 3+Y3|3Car Y3+3|4Car Y3+Y3|4Car 2+4W
+options_more=4Car 1+2+3|5Car 1+1+4|5Car 1x3+3|3Car 1+2+3|3Car 1+2+3f|3Car 2+3+1|4Car 1x2+2|4Car 1x2+3|5Car 1x4+2|6Car Organ
+
+[slot.1]
+group=Voice
+label=Feedback
+mode=sysex
+msg=F0 43 10 01 07 vv F7
+max=7
+default=0
+
+[slot.2]
+group=Voice
+label=Osc Sync
+options=Off|On
+mode=sysex
+msg=F0 43 10 01 08 vv F7
+max=1
+default=127
+
+[slot.3]
+group=Voice
+label=Transpose
+mode=sysex
+msg=F0 43 10 01 10 vv F7
+max=48
+default=64
+
+[slot.4]
+group=PitchEG
+label=PEG Rate 1
+mode=sysex
+msg=F0 43 10 00 7E vv F7
+max=99
+default=127
+
+[slot.5]
+group=PitchEG
+label=PEG Rate 2
+mode=sysex
+msg=F0 43 10 00 7F vv F7
+max=99
+default=127
+
+[slot.6]
+group=PitchEG
+label=PEG Rate 3
+mode=sysex
+msg=F0 43 10 01 00 vv F7
+max=99
+default=127
+
+[slot.7]
+group=PitchEG
+label=PEG Rate 4
+mode=sysex
+msg=F0 43 10 01 01 vv F7
+max=99
+default=127
+
+[slot.8]
+group=PitchEG
+label=PEG Lvl 1
+mode=sysex
+msg=F0 43 10 01 02 vv F7
+max=99
+default=64
+
+[slot.9]
+group=PitchEG
+label=PEG Lvl 2
+mode=sysex
+msg=F0 43 10 01 03 vv F7
+max=99
+default=64
+
+[slot.10]
+group=PitchEG
+label=PEG Lvl 3
+mode=sysex
+msg=F0 43 10 01 04 vv F7
+max=99
+default=64
+
+[slot.11]
+group=PitchEG
+label=PEG Lvl 4
+mode=sysex
+msg=F0 43 10 01 05 vv F7
+max=99
+default=64
+
+[slot.12]
+group=LFO
+label=LFO Speed
+mode=sysex
+msg=F0 43 10 01 09 vv F7
+max=99
+default=45
+
+[slot.13]
+group=LFO
+label=LFO Delay
+mode=sysex
+msg=F0 43 10 01 0A vv F7
+max=99
+default=0
+
+[slot.14]
+group=LFO
+label=LFOP Mod
+mode=sysex
+msg=F0 43 10 01 0B vv F7
+max=99
+default=0
+
+[slot.15]
+group=LFO
+label=LFOA Mod
+mode=sysex
+msg=F0 43 10 01 0C vv F7
+max=99
+default=0
+
+[slot.16]
+group=LFO
+label=LFO Sync
+options=Off|On
+mode=sysex
+msg=F0 43 10 01 0D vv F7
+max=1
+default=127
+
+[slot.17]
+group=LFO
+label=LFO Wave
+options=Tri|SawDn|SawUp|Sqr|Sine|SH
+mode=sysex
+msg=F0 43 10 01 0E vv F7
+max=5
+default=0
+
+[slot.18]
+group=LFO
+label=LFOPM Sens
+mode=sysex
+msg=F0 43 10 01 0F vv F7
+max=7
+default=54
+
+[slot.19]
+group=Op1
+label=Op1 Level
+mode=sysex
+msg=F0 43 10 00 79 vv F7
+max=99
+default=127
+
+[slot.20]
+group=Op1
+label=Op1 Mode
+options=Ratio|Fixed
+mode=sysex
+msg=F0 43 10 00 7A vv F7
+max=1
+default=0
+
+[slot.21]
+group=Op1
+label=Op1 Coarse
+mode=sysex
+msg=F0 43 10 00 7B vv F7
+max=31
+default=4
+
+[slot.22]
+group=Op1
+label=Op1 Fine
+mode=sysex
+msg=F0 43 10 00 7C vv F7
+max=99
+default=0
+
+[slot.23]
+group=Op1
+label=Op1 Detune
+type=enum
+mode=sysex
+msg=F0 43 10 00 7D vv F7
+min=0
+max=14
+default=64
+options=-7|-6|-5|-4|-3|-2|-1|0|+1|+2|+3|+4|+5|+6|+7
+
+[slot.24]
+group=Op1
+label=Op1 Rate 1
+mode=sysex
+msg=F0 43 10 00 69 vv F7
+max=99
+default=116
+
+[slot.25]
+group=Op1
+label=Op1 Rate 2
+mode=sysex
+msg=F0 43 10 00 6A vv F7
+max=99
+default=127
+
+[slot.26]
+group=Op1
+label=Op1 Rate 3
+mode=sysex
+msg=F0 43 10 00 6B vv F7
+max=99
+default=127
+
+[slot.27]
+group=Op1
+label=Op1 Rate 4
+mode=sysex
+msg=F0 43 10 00 6C vv F7
+max=99
+default=92
+
+[slot.28]
+group=Op1
+label=Op1 Lvl 1
+mode=sysex
+msg=F0 43 10 00 6D vv F7
+max=99
+default=127
+
+[slot.29]
+group=Op1
+label=Op1 Lvl 2
+mode=sysex
+msg=F0 43 10 00 6E vv F7
+max=99
+default=127
+
+[slot.30]
+group=Op1
+label=Op1 Lvl 3
+mode=sysex
+msg=F0 43 10 00 6F vv F7
+max=99
+default=127
+
+[slot.31]
+group=Op1
+label=Op1 Lvl 4
+mode=sysex
+msg=F0 43 10 00 70 vv F7
+max=99
+default=0
+
+[slot.32]
+group=Op1
+label=Op1 Brk Pt
+mode=sysex
+msg=F0 43 10 00 71 vv F7
+max=99
+default=50
+
+[slot.33]
+group=Op1
+label=Op1 L Dpth
+mode=sysex
+msg=F0 43 10 00 72 vv F7
+max=99
+default=0
+
+[slot.34]
+group=Op1
+label=Op1 R Dpth
+mode=sysex
+msg=F0 43 10 00 73 vv F7
+max=99
+default=0
+
+[slot.35]
+group=Op1
+label=Op1 L Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 74 vv F7
+max=3
+default=0
+
+[slot.36]
+group=Op1
+label=Op1 R Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 75 vv F7
+max=3
+default=0
+
+[slot.37]
+group=Op1
+label=Op1 RateSc
+mode=sysex
+msg=F0 43 10 00 76 vv F7
+max=7
+default=0
+
+[slot.38]
+group=Op1
+label=Op1 AM Sns
+mode=sysex
+msg=F0 43 10 00 77 vv F7
+max=3
+default=0
+
+[slot.39]
+group=Op1
+label=Op1 VelSns
+mode=sysex
+msg=F0 43 10 00 78 vv F7
+max=7
+default=0
+
+[slot.40]
+group=Op2
+label=Op2 Level
+mode=sysex
+msg=F0 43 10 00 64 vv F7
+max=99
+default=0
+
+[slot.41]
+group=Op2
+label=Op2 Mode
+options=Ratio|Fixed
+mode=sysex
+msg=F0 43 10 00 65 vv F7
+max=1
+default=0
+
+[slot.42]
+group=Op2
+label=Op2 Coarse
+mode=sysex
+msg=F0 43 10 00 66 vv F7
+max=31
+default=4
+
+[slot.43]
+group=Op2
+label=Op2 Fine
+mode=sysex
+msg=F0 43 10 00 67 vv F7
+max=99
+default=0
+
+[slot.44]
+group=Op2
+label=Op2 Detune
+type=enum
+mode=sysex
+msg=F0 43 10 00 68 vv F7
+min=0
+max=14
+default=64
+options=-7|-6|-5|-4|-3|-2|-1|0|+1|+2|+3|+4|+5|+6|+7
+
+[slot.45]
+group=Op2
+label=Op2 Rate 1
+mode=sysex
+msg=F0 43 10 00 54 vv F7
+max=99
+default=116
+
+[slot.46]
+group=Op2
+label=Op2 Rate 2
+mode=sysex
+msg=F0 43 10 00 55 vv F7
+max=99
+default=127
+
+[slot.47]
+group=Op2
+label=Op2 Rate 3
+mode=sysex
+msg=F0 43 10 00 56 vv F7
+max=99
+default=127
+
+[slot.48]
+group=Op2
+label=Op2 Rate 4
+mode=sysex
+msg=F0 43 10 00 57 vv F7
+max=99
+default=92
+
+[slot.49]
+group=Op2
+label=Op2 Lvl 1
+mode=sysex
+msg=F0 43 10 00 58 vv F7
+max=99
+default=127
+
+[slot.50]
+group=Op2
+label=Op2 Lvl 2
+mode=sysex
+msg=F0 43 10 00 59 vv F7
+max=99
+default=127
+
+[slot.51]
+group=Op2
+label=Op2 Lvl 3
+mode=sysex
+msg=F0 43 10 00 5A vv F7
+max=99
+default=127
+
+[slot.52]
+group=Op2
+label=Op2 Lvl 4
+mode=sysex
+msg=F0 43 10 00 5B vv F7
+max=99
+default=0
+
+[slot.53]
+group=Op2
+label=Op2 Brk Pt
+mode=sysex
+msg=F0 43 10 00 5C vv F7
+max=99
+default=50
+
+[slot.54]
+group=Op2
+label=Op2 L Dpth
+mode=sysex
+msg=F0 43 10 00 5D vv F7
+max=99
+default=0
+
+[slot.55]
+group=Op2
+label=Op2 R Dpth
+mode=sysex
+msg=F0 43 10 00 5E vv F7
+max=99
+default=0
+
+[slot.56]
+group=Op2
+label=Op2 L Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 5F vv F7
+max=3
+default=0
+
+[slot.57]
+group=Op2
+label=Op2 R Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 60 vv F7
+max=3
+default=0
+
+[slot.58]
+group=Op2
+label=Op2 RateSc
+mode=sysex
+msg=F0 43 10 00 61 vv F7
+max=7
+default=0
+
+[slot.59]
+group=Op2
+label=Op2 AM Sns
+mode=sysex
+msg=F0 43 10 00 62 vv F7
+max=3
+default=0
+
+[slot.60]
+group=Op2
+label=Op2 VelSns
+mode=sysex
+msg=F0 43 10 00 63 vv F7
+max=7
+default=0
+
+[slot.61]
+group=Op3
+label=Op3 Level
+mode=sysex
+msg=F0 43 10 00 4F vv F7
+max=99
+default=0
+
+[slot.62]
+group=Op3
+label=Op3 Mode
+options=Ratio|Fixed
+mode=sysex
+msg=F0 43 10 00 50 vv F7
+max=1
+default=0
+
+[slot.63]
+group=Op3
+label=Op3 Coarse
+mode=sysex
+msg=F0 43 10 00 51 vv F7
+max=31
+default=4
+
+[slot.64]
+group=Op3
+label=Op3 Fine
+mode=sysex
+msg=F0 43 10 00 52 vv F7
+max=99
+default=0
+
+[slot.65]
+group=Op3
+label=Op3 Detune
+type=enum
+mode=sysex
+msg=F0 43 10 00 53 vv F7
+min=0
+max=14
+default=64
+options=-7|-6|-5|-4|-3|-2|-1|0|+1|+2|+3|+4|+5|+6|+7
+
+[slot.66]
+group=Op3
+label=Op3 Rate 1
+mode=sysex
+msg=F0 43 10 00 3F vv F7
+max=99
+default=116
+
+[slot.67]
+group=Op3
+label=Op3 Rate 2
+mode=sysex
+msg=F0 43 10 00 40 vv F7
+max=99
+default=127
+
+[slot.68]
+group=Op3
+label=Op3 Rate 3
+mode=sysex
+msg=F0 43 10 00 41 vv F7
+max=99
+default=127
+
+[slot.69]
+group=Op3
+label=Op3 Rate 4
+mode=sysex
+msg=F0 43 10 00 42 vv F7
+max=99
+default=92
+
+[slot.70]
+group=Op3
+label=Op3 Lvl 1
+mode=sysex
+msg=F0 43 10 00 43 vv F7
+max=99
+default=127
+
+[slot.71]
+group=Op3
+label=Op3 Lvl 2
+mode=sysex
+msg=F0 43 10 00 44 vv F7
+max=99
+default=127
+
+[slot.72]
+group=Op3
+label=Op3 Lvl 3
+mode=sysex
+msg=F0 43 10 00 45 vv F7
+max=99
+default=127
+
+[slot.73]
+group=Op3
+label=Op3 Lvl 4
+mode=sysex
+msg=F0 43 10 00 46 vv F7
+max=99
+default=0
+
+[slot.74]
+group=Op3
+label=Op3 Brk Pt
+mode=sysex
+msg=F0 43 10 00 47 vv F7
+max=99
+default=50
+
+[slot.75]
+group=Op3
+label=Op3 L Dpth
+mode=sysex
+msg=F0 43 10 00 48 vv F7
+max=99
+default=0
+
+[slot.76]
+group=Op3
+label=Op3 R Dpth
+mode=sysex
+msg=F0 43 10 00 49 vv F7
+max=99
+default=0
+
+[slot.77]
+group=Op3
+label=Op3 L Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 4A vv F7
+max=3
+default=0
+
+[slot.78]
+group=Op3
+label=Op3 R Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 4B vv F7
+max=3
+default=0
+
+[slot.79]
+group=Op3
+label=Op3 RateSc
+mode=sysex
+msg=F0 43 10 00 4C vv F7
+max=7
+default=0
+
+[slot.80]
+group=Op3
+label=Op3 AM Sns
+mode=sysex
+msg=F0 43 10 00 4D vv F7
+max=3
+default=0
+
+[slot.81]
+group=Op3
+label=Op3 VelSns
+mode=sysex
+msg=F0 43 10 00 4E vv F7
+max=7
+default=0
+
+[slot.82]
+group=Op4
+label=Op4 Level
+mode=sysex
+msg=F0 43 10 00 3A vv F7
+max=99
+default=0
+
+[slot.83]
+group=Op4
+label=Op4 Mode
+options=Ratio|Fixed
+mode=sysex
+msg=F0 43 10 00 3B vv F7
+max=1
+default=0
+
+[slot.84]
+group=Op4
+label=Op4 Coarse
+mode=sysex
+msg=F0 43 10 00 3C vv F7
+max=31
+default=4
+
+[slot.85]
+group=Op4
+label=Op4 Fine
+mode=sysex
+msg=F0 43 10 00 3D vv F7
+max=99
+default=0
+
+[slot.86]
+group=Op4
+label=Op4 Detune
+type=enum
+mode=sysex
+msg=F0 43 10 00 3E vv F7
+min=0
+max=14
+default=64
+options=-7|-6|-5|-4|-3|-2|-1|0|+1|+2|+3|+4|+5|+6|+7
+
+[slot.87]
+group=Op4
+label=Op4 Rate 1
+mode=sysex
+msg=F0 43 10 00 2A vv F7
+max=99
+default=116
+
+[slot.88]
+group=Op4
+label=Op4 Rate 2
+mode=sysex
+msg=F0 43 10 00 2B vv F7
+max=99
+default=127
+
+[slot.89]
+group=Op4
+label=Op4 Rate 3
+mode=sysex
+msg=F0 43 10 00 2C vv F7
+max=99
+default=127
+
+[slot.90]
+group=Op4
+label=Op4 Rate 4
+mode=sysex
+msg=F0 43 10 00 2D vv F7
+max=99
+default=92
+
+[slot.91]
+group=Op4
+label=Op4 Lvl 1
+mode=sysex
+msg=F0 43 10 00 2E vv F7
+max=99
+default=127
+
+[slot.92]
+group=Op4
+label=Op4 Lvl 2
+mode=sysex
+msg=F0 43 10 00 2F vv F7
+max=99
+default=127
+
+[slot.93]
+group=Op4
+label=Op4 Lvl 3
+mode=sysex
+msg=F0 43 10 00 30 vv F7
+max=99
+default=127
+
+[slot.94]
+group=Op4
+label=Op4 Lvl 4
+mode=sysex
+msg=F0 43 10 00 31 vv F7
+max=99
+default=0
+
+[slot.95]
+group=Op4
+label=Op4 Brk Pt
+mode=sysex
+msg=F0 43 10 00 32 vv F7
+max=99
+default=50
+
+[slot.96]
+group=Op4
+label=Op4 L Dpth
+mode=sysex
+msg=F0 43 10 00 33 vv F7
+max=99
+default=0
+
+[slot.97]
+group=Op4
+label=Op4 R Dpth
+mode=sysex
+msg=F0 43 10 00 34 vv F7
+max=99
+default=0
+
+[slot.98]
+group=Op4
+label=Op4 L Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 35 vv F7
+max=3
+default=0
+
+[slot.99]
+group=Op4
+label=Op4 R Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 36 vv F7
+max=3
+default=0
+
+[slot.100]
+group=Op4
+label=Op4 RateSc
+mode=sysex
+msg=F0 43 10 00 37 vv F7
+max=7
+default=0
+
+[slot.101]
+group=Op4
+label=Op4 AM Sns
+mode=sysex
+msg=F0 43 10 00 38 vv F7
+max=3
+default=0
+
+[slot.102]
+group=Op4
+label=Op4 VelSns
+mode=sysex
+msg=F0 43 10 00 39 vv F7
+max=7
+default=0
+
+[slot.103]
+group=Op5
+label=Op5 Level
+mode=sysex
+msg=F0 43 10 00 25 vv F7
+max=99
+default=0
+
+[slot.104]
+group=Op5
+label=Op5 Mode
+options=Ratio|Fixed
+mode=sysex
+msg=F0 43 10 00 26 vv F7
+max=1
+default=0
+
+[slot.105]
+group=Op5
+label=Op5 Coarse
+mode=sysex
+msg=F0 43 10 00 27 vv F7
+max=31
+default=4
+
+[slot.106]
+group=Op5
+label=Op5 Fine
+mode=sysex
+msg=F0 43 10 00 28 vv F7
+max=99
+default=0
+
+[slot.107]
+group=Op5
+label=Op5 Detune
+type=enum
+mode=sysex
+msg=F0 43 10 00 29 vv F7
+min=0
+max=14
+default=64
+options=-7|-6|-5|-4|-3|-2|-1|0|+1|+2|+3|+4|+5|+6|+7
+
+[slot.108]
+group=Op5
+label=Op5 Rate 1
+mode=sysex
+msg=F0 43 10 00 15 vv F7
+max=99
+default=116
+
+[slot.109]
+group=Op5
+label=Op5 Rate 2
+mode=sysex
+msg=F0 43 10 00 16 vv F7
+max=99
+default=127
+
+[slot.110]
+group=Op5
+label=Op5 Rate 3
+mode=sysex
+msg=F0 43 10 00 17 vv F7
+max=99
+default=127
+
+[slot.111]
+group=Op5
+label=Op5 Rate 4
+mode=sysex
+msg=F0 43 10 00 18 vv F7
+max=99
+default=92
+
+[slot.112]
+group=Op5
+label=Op5 Lvl 1
+mode=sysex
+msg=F0 43 10 00 19 vv F7
+max=99
+default=127
+
+[slot.113]
+group=Op5
+label=Op5 Lvl 2
+mode=sysex
+msg=F0 43 10 00 1A vv F7
+max=99
+default=127
+
+[slot.114]
+group=Op5
+label=Op5 Lvl 3
+mode=sysex
+msg=F0 43 10 00 1B vv F7
+max=99
+default=127
+
+[slot.115]
+group=Op5
+label=Op5 Lvl 4
+mode=sysex
+msg=F0 43 10 00 1C vv F7
+max=99
+default=0
+
+[slot.116]
+group=Op5
+label=Op5 Brk Pt
+mode=sysex
+msg=F0 43 10 00 1D vv F7
+max=99
+default=50
+
+[slot.117]
+group=Op5
+label=Op5 L Dpth
+mode=sysex
+msg=F0 43 10 00 1E vv F7
+max=99
+default=0
+
+[slot.118]
+group=Op5
+label=Op5 R Dpth
+mode=sysex
+msg=F0 43 10 00 1F vv F7
+max=99
+default=0
+
+[slot.119]
+group=Op5
+label=Op5 L Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 20 vv F7
+max=3
+default=0
+
+[slot.120]
+group=Op5
+label=Op5 R Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 21 vv F7
+max=3
+default=0
+
+[slot.121]
+group=Op5
+label=Op5 RateSc
+mode=sysex
+msg=F0 43 10 00 22 vv F7
+max=7
+default=0
+
+[slot.122]
+group=Op5
+label=Op5 AM Sns
+mode=sysex
+msg=F0 43 10 00 23 vv F7
+max=3
+default=0
+
+[slot.123]
+group=Op5
+label=Op5 VelSns
+mode=sysex
+msg=F0 43 10 00 24 vv F7
+max=7
+default=0
+
+[slot.124]
+group=Op6
+label=Op6 Level
+mode=sysex
+msg=F0 43 10 00 10 vv F7
+max=99
+default=0
+
+[slot.125]
+group=Op6
+label=Op6 Mode
+options=Ratio|Fixed
+mode=sysex
+msg=F0 43 10 00 11 vv F7
+max=1
+default=0
+
+[slot.126]
+group=Op6
+label=Op6 Coarse
+mode=sysex
+msg=F0 43 10 00 12 vv F7
+max=31
+default=4
+
+[slot.127]
+group=Op6
+label=Op6 Fine
+mode=sysex
+msg=F0 43 10 00 13 vv F7
+max=99
+default=0
+
+[slot.128]
+group=Op6
+label=Op6 Detune
+type=enum
+mode=sysex
+msg=F0 43 10 00 14 vv F7
+min=0
+max=14
+default=64
+options=-7|-6|-5|-4|-3|-2|-1|0|+1|+2|+3|+4|+5|+6|+7
+
+[slot.129]
+group=Op6
+label=Op6 Rate 1
+mode=sysex
+msg=F0 43 10 00 00 vv F7
+max=99
+default=116
+
+[slot.130]
+group=Op6
+label=Op6 Rate 2
+mode=sysex
+msg=F0 43 10 00 01 vv F7
+max=99
+default=127
+
+[slot.131]
+group=Op6
+label=Op6 Rate 3
+mode=sysex
+msg=F0 43 10 00 02 vv F7
+max=99
+default=127
+
+[slot.132]
+group=Op6
+label=Op6 Rate 4
+mode=sysex
+msg=F0 43 10 00 03 vv F7
+max=99
+default=92
+
+[slot.133]
+group=Op6
+label=Op6 Lvl 1
+mode=sysex
+msg=F0 43 10 00 04 vv F7
+max=99
+default=127
+
+[slot.134]
+group=Op6
+label=Op6 Lvl 2
+mode=sysex
+msg=F0 43 10 00 05 vv F7
+max=99
+default=127
+
+[slot.135]
+group=Op6
+label=Op6 Lvl 3
+mode=sysex
+msg=F0 43 10 00 06 vv F7
+max=99
+default=127
+
+[slot.136]
+group=Op6
+label=Op6 Lvl 4
+mode=sysex
+msg=F0 43 10 00 07 vv F7
+max=99
+default=0
+
+[slot.137]
+group=Op6
+label=Op6 Brk Pt
+mode=sysex
+msg=F0 43 10 00 08 vv F7
+max=99
+default=50
+
+[slot.138]
+group=Op6
+label=Op6 L Dpth
+mode=sysex
+msg=F0 43 10 00 09 vv F7
+max=99
+default=0
+
+[slot.139]
+group=Op6
+label=Op6 R Dpth
+mode=sysex
+msg=F0 43 10 00 0A vv F7
+max=99
+default=0
+
+[slot.140]
+group=Op6
+label=Op6 L Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 0B vv F7
+max=3
+default=0
+
+[slot.141]
+group=Op6
+label=Op6 R Curv
+options=-Lin|-Exp|+Exp|+Lin
+mode=sysex
+msg=F0 43 10 00 0C vv F7
+max=3
+default=0
+
+[slot.142]
+group=Op6
+label=Op6 RateSc
+mode=sysex
+msg=F0 43 10 00 0D vv F7
+max=7
+default=0
+
+[slot.143]
+group=Op6
+label=Op6 AM Sns
+mode=sysex
+msg=F0 43 10 00 0E vv F7
+max=3
+default=0
+
+[slot.144]
+group=Op6
+label=Op6 VelSns
+mode=sysex
+msg=F0 43 10 00 0F vv F7
+max=7
+default=0

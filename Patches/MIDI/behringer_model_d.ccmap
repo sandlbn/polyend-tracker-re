@@ -1,0 +1,23 @@
+; Behringer Model D MIDI CC template (CC 1 Modulation Wheel)
+; Path: Patches/MIDI/behringer_model_d.ccmap
+; Note: Behringer Model D is fully analog on the front panel; only CC 1 (Modulation)
+; is recognized over MIDI DIN/USB (routed to internal Mod and MOD CV output).
+
+[synth]
+name=ModelD
+channel_base=0
+device_id=0
+program_base=0
+
+; --- Modulation ---
+[slot.0]
+group=Mod
+label=Mod Wheel
+type=range
+mode=cc
+cc=1
+min=0
+max=127
+default=0
+encoding=7bit
+checksum=none

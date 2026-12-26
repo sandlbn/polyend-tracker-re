@@ -1,0 +1,455 @@
+; Roland Alpha Juno-1 / JU-2 (MKS-50) MIDI & IPR SysEx template
+; Source: Model JU-2 MIDI Implementation v1.1 (Jan. 27, 1986)
+; Requires EXCL = ON on the synth for IPR SysEx reception.
+; Each slot uses either mode=cc OR mode=sysex (no CC<->SysEx conversion).
+; Scaling: Tracker UI values 0..127 map linearly onto min..max.
+; Tile order (first-seen): LFO, DCO1, DCO2, VCF, VCA, ENV, FX, Master.
+
+[synth]
+name=AlphaJuno
+channel_base=0
+device_id=0
+
+; --- LFO ---
+[slot.29]
+label=LFO Rate
+mode=sysex
+msg=F0 41 36 ch 23 20 01 18 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=LFO
+
+[slot.30]
+label=LFO Delay
+mode=sysex
+msg=F0 41 36 ch 23 20 01 19 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=LFO
+
+; --- DCO1 (top DCO box: Range, LFO, Env, Env Mode, After) ---
+[slot.11]
+label=DCO Range
+mode=sysex
+msg=F0 41 36 ch 23 20 01 06 vv F7
+min=0
+max=3
+encoding=7bit
+checksum=none
+group=DCO1
+type=enum
+options=4|8|16|32
+
+[slot.16]
+label=DCO LFO
+mode=sysex
+msg=F0 41 36 ch 23 20 01 0B vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=DCO1
+
+[slot.17]
+label=DCO Env
+mode=sysex
+msg=F0 41 36 ch 23 20 01 0C vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=DCO1
+
+[slot.5]
+label=DCOEnvMod
+mode=sysex
+msg=F0 41 36 ch 23 20 01 00 vv F7
+min=0
+max=3
+encoding=7bit
+checksum=none
+group=DCO1
+type=enum
+options=Norm|Inv|NormDyn|InvDyn
+
+[slot.18]
+label=DCO After
+mode=sysex
+msg=F0 41 36 ch 23 20 01 0D vv F7
+min=0
+max=15
+encoding=7bit
+checksum=none
+group=DCO1
+
+; --- DCO2 (middle DCO box: Pulse, Saw, Sub, Sub Lvl, Noise, PWM, Rate) ---
+[slot.8]
+label=DCO Pulse
+mode=sysex
+msg=F0 41 36 ch 23 20 01 03 vv F7
+min=0
+max=3
+encoding=7bit
+checksum=none
+group=DCO2
+type=enum
+options=Off|Sqr|Pulse|PW
+
+[slot.9]
+label=DCO Saw
+mode=sysex
+msg=F0 41 36 ch 23 20 01 04 vv F7
+min=0
+max=5
+encoding=7bit
+checksum=none
+group=DCO2
+type=enum
+options=Off|Saw1|Saw2|Saw3PW|Saw4|Saw5
+
+[slot.10]
+label=DCOSubWav
+mode=sysex
+msg=F0 41 36 ch 23 20 01 05 vv F7
+min=0
+max=5
+encoding=7bit
+checksum=none
+group=DCO2
+type=enum
+options=Off|Sub1|Sub2|Sub3|Sub4|Sub5
+
+[slot.12]
+label=DCO Sub
+mode=sysex
+msg=F0 41 36 ch 23 20 01 07 vv F7
+min=0
+max=3
+encoding=7bit
+checksum=none
+group=DCO2
+type=enum
+options=0|1|2|3
+
+[slot.13]
+label=Noise Lvl
+mode=sysex
+msg=F0 41 36 ch 23 20 01 08 vv F7
+min=0
+max=3
+encoding=7bit
+checksum=none
+group=DCO2
+type=enum
+options=0|1|2|3
+
+[slot.19]
+label=DCOPW
+mode=sysex
+msg=F0 41 36 ch 23 20 01 0E vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=DCO2
+
+[slot.20]
+label=PWM Rate
+mode=sysex
+msg=F0 41 36 ch 23 20 01 0F vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=DCO2
+
+; --- VCF ---
+[slot.14]
+label=HPF Freq
+mode=sysex
+msg=F0 41 36 ch 23 20 01 09 vv F7
+min=0
+max=3
+encoding=7bit
+checksum=none
+group=VCF
+type=enum
+options=0|1|2|3
+
+[slot.21]
+label=VCF Cutoff
+mode=sysex
+msg=F0 41 36 ch 23 20 01 10 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=VCF
+
+[slot.22]
+label=VCF Reso
+mode=sysex
+msg=F0 41 36 ch 23 20 01 11 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=VCF
+
+[slot.23]
+label=VCFLFO
+mode=sysex
+msg=F0 41 36 ch 23 20 01 12 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=VCF
+
+[slot.24]
+label=VCF Env
+mode=sysex
+msg=F0 41 36 ch 23 20 01 13 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=VCF
+
+[slot.6]
+label=VCFEnvMod
+mode=sysex
+msg=F0 41 36 ch 23 20 01 01 vv F7
+min=0
+max=3
+encoding=7bit
+checksum=none
+group=VCF
+type=enum
+options=Norm|Inv|NormDyn|InvDyn
+
+[slot.25]
+label=VCF KeyFlw
+mode=sysex
+msg=F0 41 36 ch 23 20 01 14 vv F7
+min=0
+max=15
+encoding=7bit
+checksum=none
+group=VCF
+
+[slot.26]
+label=VCF After
+mode=sysex
+msg=F0 41 36 ch 23 20 01 15 vv F7
+min=0
+max=15
+encoding=7bit
+checksum=none
+group=VCF
+
+; --- VCA ---
+[slot.27]
+label=VCA Level
+mode=sysex
+msg=F0 41 36 ch 23 20 01 16 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=VCA
+
+[slot.7]
+label=VCAEnvMod
+mode=sysex
+msg=F0 41 36 ch 23 20 01 02 vv F7
+min=0
+max=3
+encoding=7bit
+checksum=none
+group=VCA
+type=enum
+options=Env|Gate|EnvDyn|GateDyn
+
+[slot.28]
+label=VCA After
+mode=sysex
+msg=F0 41 36 ch 23 20 01 17 vv F7
+min=0
+max=15
+encoding=7bit
+checksum=none
+group=VCA
+
+; --- ENV (full 8-parameter Juno envelope: T1, L1, T2, L2, T3, L3, T4, Key Follow) ---
+[slot.31]
+label=Env T1 Atk
+mode=sysex
+msg=F0 41 36 ch 23 20 01 1A vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=ENV
+
+[slot.32]
+label=Env L1 Atk
+mode=sysex
+msg=F0 41 36 ch 23 20 01 1B vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=ENV
+
+[slot.33]
+label=Env T2 Brk
+mode=sysex
+msg=F0 41 36 ch 23 20 01 1C vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=ENV
+
+[slot.34]
+label=Env L2 Brk
+mode=sysex
+msg=F0 41 36 ch 23 20 01 1D vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=ENV
+
+[slot.35]
+label=Env T3 Dec
+mode=sysex
+msg=F0 41 36 ch 23 20 01 1E vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=ENV
+
+[slot.36]
+label=Env L3 Sus
+mode=sysex
+msg=F0 41 36 ch 23 20 01 1F vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=ENV
+
+[slot.37]
+label=Env T4 Rel
+mode=sysex
+msg=F0 41 36 ch 23 20 01 20 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=ENV
+
+[slot.38]
+label=EnvKeyFlw
+mode=sysex
+msg=F0 41 36 ch 23 20 01 21 vv F7
+min=0
+max=15
+encoding=7bit
+checksum=none
+group=ENV
+
+; --- FX (Chorus on/off & rate) ---
+[slot.15]
+label=Chorus
+mode=sysex
+msg=F0 41 36 ch 23 20 01 0A vv F7
+min=0
+max=1
+encoding=7bit
+checksum=none
+group=FX
+type=toggle
+options=Off|On
+
+[slot.39]
+label=Chor Rate
+mode=sysex
+msg=F0 41 36 ch 23 20 01 22 vv F7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=FX
+
+; --- Master (Volume, Mod, Hold, Portamento, Bender Range) ---
+[slot.2]
+label=Volume
+mode=cc
+cc=7
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=Master
+
+[slot.0]
+label=Mod Depth
+mode=cc
+cc=1
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=Master
+
+[slot.3]
+label=Hold
+mode=cc
+cc=64
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=Master
+type=toggle
+options=Off|On
+
+[slot.4]
+label=Porta Sw
+mode=cc
+cc=65
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=Master
+type=toggle
+options=Off|On
+
+[slot.1]
+label=Porta Time
+mode=cc
+cc=5
+min=0
+max=127
+encoding=7bit
+checksum=none
+group=Master
+
+[slot.40]
+label=Bend Range
+mode=sysex
+msg=F0 41 36 ch 23 20 01 23 vv F7
+min=0
+max=12
+encoding=7bit
+checksum=none
+group=Master

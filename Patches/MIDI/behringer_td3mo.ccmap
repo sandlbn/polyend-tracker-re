@@ -1,0 +1,23 @@
+; Behringer TD-3-MO (Modded Out) MIDI CC template (CC 74 Filter Cutoff)
+; Path: Patches/MIDI/behringer_td3mo.ccmap
+; Note: TD-3-MO supports CC 74 (Filter Cutoff) over MIDI DIN/USB; Accent is triggered
+; by high Note Velocity (> ~100) and Slide by overlapping legato notes.
+
+[synth]
+name=TD3MO
+channel_base=0
+device_id=0
+program_base=0
+
+; --- Filter ---
+[slot.0]
+group=Filter
+label=Filt Cut
+type=range
+mode=cc
+cc=74
+min=0
+max=127
+default=64
+encoding=7bit
+checksum=none

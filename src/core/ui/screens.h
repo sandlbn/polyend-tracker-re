@@ -5,6 +5,7 @@
 
 #include "app/auto_slice.h"
 #include "app/midi_cc.h"
+#include "app/midi_cc_template.h"
 #include "app/pattern_ops.h"
 #include "app/perf_presets.h"
 #include "app/project_browser.h"
@@ -326,6 +327,55 @@ private:
     void valueText(int col, char* out, int cap, float* frac, bool* bipolar) const;
     bool held_[8] = {};
     bool usedWhileHeld_[8] = {};
+
+    // MIDI CC / SysEx template pages (mode 3).
+    bool midiTemplatePage_ = false;  // false = Page 1 (8 CC cols), true = unified Page 2
+    enum class MidiPane : uint8_t { Templates = 0, Groups = 1 };
+    MidiPane midiPane_ = MidiPane::Templates;
+    uint8_t midiGroup_ = 0;     // active group tile (0 .. groupCount - 1) on Page 2
+    uint8_t midiParamRow_ = 0;  // highlighted row in Page 2's right-pane parameter list
+    int midiListTop_ = 0;       // Page 2 right-pane list scroll offset
+    int8_t lastUiMidiCh_ = -1;  // last MIDI channel whose UI state was synced
+    bool col0Presets_ = false;  // false = Col 0 lists .ccmap templates, true = Col 0 lists .ccpre presets
+
+    int templateCount_ = 0;
+    int templateSel_ = 0;
+    void scanTemplates();
+    void drawMidiTemplatePage(Gfx& g);
+    // Sync UI navigation state (templateSel_, midiGroup_, midiPane_, etc.)
+    // to the active MIDI channel's assigned template. Call at the top of
+    // start(), draw(), onButton(), and onEncoder() so channel switches
+    // from any screen are reflected immediately.
+    void ensureMidiChannelUiSynced();
+    // Load the highlighted Column 0 item (template or preset) via F2 or
+    // jog-wheel Push. Shared by both entry points.
+    void loadSelectedCol0Item();
+
+    // Preset (.ccpre) slots of the active template stem.
+    // The active template always has the 16 fixed slots preset_01..preset_16.
+    uint16_t presetMask_ = 0;   // bit n: preset_(n+1).ccpre exists on the card
+    int presetSel_ = 0;         // highlighted slot, 0..15
+    void scanPresets();
+    bool presetSaved() const { return (presetMask_ >> presetSel_) & 1; }
+
+    // Page 2 navigation, shared by the buttons and the jog wheel.
+    bool page2Button(uint8_t id, uint8_t state);
+    void page2FKey(int f);
+    void moveCol0(int d);
+    void moveParamRow(int d);
+    void moveGroup(int d);
+    void adjustHighlighted(int d, bool push);
+    void savePreset();
+
+    // Advance m.cc[column - 2] across valid template slots by `delta` (used
+    // by both onButton() Up/Down and onEncoder() d != 0 on Page 1).
+    void stepPage1Slot(int delta);
+
+    // Directory scan for scanTemplates(): stems of the
+    // `ext` files in `dir` go to out[i * stride ..] for i in [startIdx, maxCount).
+    // Returns the new count; stems that do not fit `stride` are skipped.
+    int scanStemList(const char* dir, const char* ext, char* out, size_t stride,
+                     int startIdx, int maxCount);
 };
 
 // ---------------------------------------------------------------------------

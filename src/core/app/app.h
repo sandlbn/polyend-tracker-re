@@ -10,6 +10,7 @@
 #include "audio/stream_source.h"
 #include "app/config.h"
 #include "app/midi_cc.h"
+#include "app/midi_cc_template.h"
 #include "app/pattern_ops.h"
 #include "app/project_io.h"
 #include "app/stream_policy.h"
@@ -604,6 +605,86 @@ public:
     uint8_t ccMapInstrument = 0;
     // Sample instrument the instrument CC map edits (appendix C §8).
     uint8_t ccTargetInstrument() const;
+
+    // ---- MIDI CC / SysEx templates (Patches/MIDI/<name>.ccmap) -----------
+    // Load a CC template for the currently edited MIDI instrument. Reads
+    // Patches/MIDI/<name>.ccmap from the card into scratch memory, then
+    // parses it. Returns false (and clears any active template) when the
+    // file is missing, malformed or larger than 16 KiB; false without side
+    // effects when the stem is longer than kCcStemCap - 1 characters.
+    bool loadCcTemplateForInstrument(const char* name);
+    // Clear the active template for the current MIDI channel.
+    void clearCcTemplate();
+    // Lazy-reload the template assigned to the current MIDI channel (0..15)
+    // when switching instruments. No SD I/O if the same channel's template
+    // is already loaded in gCcTemplate.
+    void syncCcTemplateForCurrentInstrument();
+    // Return the template stem assigned to MIDI channel `ch` (0..15), or ""
+    // when none is assigned. Returns "" for ch >= 16.
+    const char* ccTemplateNameForChannel(uint8_t ch) const;
+    // Return the per-channel Program Change counter (0xFF = Off, 0..127).
+    uint8_t midiChProgram(uint8_t ch) const;
+    // Return the active MIDI channel (0..15) for the current instrument, or -1.
+    int activeMidiChannel() const;
+    // Internal: read Patches/MIDI/<stem>.ccmap into scratch and parse it.
+    bool loadTemplateFile(const char* stem);
+    // Internal: read `path` into the scratch buffer. Null when there is no
+    // scratch, the file is missing or empty, or it fills the buffer (cut).
+    const char* readCcFile(const char* path, uint32_t* got);
+    // Send template slot `slot` (0..kCcTemplateMaxSlots-1) on the current MIDI
+    // instrument's channel: native CC or raw SysEx per the slot mode
+    // (emitCcSlot). False when the template is not the active channel's.
+    // Called only from the Instrument screen and preset recall -- never from
+    // incoming MIDI handling, so there is no CC<->SysEx conversion.
+    bool sendCcSlot(uint8_t slot, uint8_t value);
+    // Step the current MIDI channel's Program Change number by one (dir < 0:
+    // down, else up; wraps 0..127, from Off: down -> 127, up -> 0) and send it
+    // as the 2-byte 0xCn pp. False when the template is not the channel's.
+    bool stepProgram(int dir);
+    const CcTemplate& ccTemplate() const { return gCcTemplate; }
+    bool hasCcTemplate() const { return gCcTemplate.valid; }
+
+private:
+    // One template stem per MIDI channel (0..15); "" = Default (stock CC A..F).
+    char midiChTemplate_[16][kCcStemCap] = {};
+    // Per-channel Program Change counter (0xFF = Off, 0..127 = program).
+    uint8_t midiChProgram_[16] = {
+        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+        0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    };
+    // Channel 0..15 currently loaded in gCcTemplate, or 0xFF when none.
+    uint8_t loadedTemplateCh_ = 0xFF;
+
+    // Paced CC preset recall state machine (App::tickCcRecall()).
+    struct CcRecallState {
+        bool active = false;
+        uint8_t ch = 0;         // 0..15 target MIDI channel
+        uint8_t nextSlot = 0;   // 0..kCcTemplateMaxSlots
+        uint8_t waitTicks = 0;  // countdown before next packet burst
+    };
+    CcRecallState recall_;
+
+public:
+    // ---- MIDI CC / SysEx presets (Patches/MIDI/<stem>/<name>.ccpre) -------
+    // Shared helper: validate preset name, resolve path, and check preconditions.
+    // Returns true on success with `path` filled in; false otherwise.
+    bool resolveActivePreset(const char* name, char* path, size_t cap);
+    // Save current gCcTemplate.values to Patches/MIDI/<stem>/<name>.ccpre. Returns false on failure.
+    bool saveCcPreset(const char* name);
+    // True when Patches/MIDI/<stem>/<name>.ccpre already exists for the
+    // active channel's template.
+    bool ccPresetExists(const char* name);
+    // Load Patches/MIDI/<stem>/<name>.ccpre into gCcTemplate.values and start
+    // paced recall.
+    bool loadCcPreset(const char* name);
+    // One tick of the paced recall state machine, once per App::loop() pass.
+    // Zero overhead when recall_.active is false.
+    void tickCcRecall();
+
+    // (Re)start paced CC preset recall for channel `ch`. `initialDelay` sets
+    // the debounce before slot 0 transmits so rapid preset scrolling always
+    // resets nextSlot, waitTicks, and active consistently.
+    void startCcRecall(uint8_t ch, uint8_t initialDelay = 0);
 
     // ---- export / render (render.cpp) -------------------------------------
     // Offline render through the engine (spec 04 §6.1). stems: `path` is a
