@@ -8,6 +8,7 @@
 #include "app/pattern_ops.h"
 #include "app/perf_presets.h"
 #include "app/project_browser.h"
+#include "app/sample_fx.h"
 #include "model/synth_patch.h"
 #include "modules/module.h"
 #include "modules/synth_descriptor.h"
@@ -18,6 +19,9 @@
 #endif
 #ifndef OT_SLOT_INSERTS
 #define OT_SLOT_INSERTS 0
+#endif
+#if OT_SLOT_INSERTS
+#include "audio/inserts.h"
 #endif
 #include "ui/wave.h"
 
@@ -830,11 +834,14 @@ public:
 
     uint16_t startM = 0, endM = 65535;
     int focus = 0;          // page 1: 0 start, 1 end, 2 zoom, 3 effect list (spec 06 §6.3)
-    int effect = 0;         // 0..16 (sfx::Effect)
+    int effect = 0;         // 0..16 (sfx::Effect); [I] module effects after (app/sample_fx_mod.h)
     int page = 1;           // 1 markers/effect list, 2 effect parameters
     int paramPage = 0;      // 4-parameter page on page 2
     int paramFocus = 0;     // parameter index on page 2
-    float params[17][9] = {};
+    float params[sfx::kEffectCount][sfx::kMaxParams] = {};
+    // The selected effect's parameter values: params[effect], or for a module
+    // effect its row (kept as bytes per effect, uint8 like its settings).
+    float* row();
     bool undoAvail = false;
     int previewState = 0;   // 0 dirty, 1 processed (spec 06 §6.4 F7)
     // What the processed preview was made from: a different selection or
@@ -867,6 +874,12 @@ private:
     void selection(uint32_t* s0, uint32_t* s1) const;
     bool playSelection(int note);   // the selection unprocessed, at `note`
     bool audition(int note);        // pads / MIDI notes (screen_editor.cpp)
+#if OT_SLOT_INSERTS
+    uint8_t modParams_[sfx::kMaxModuleFx][audio::kEffectMaxParams] = {};
+    float modRow_[sfx::kMaxParams] = {};
+    int modRowFx_ = -1;   // the module effect modRow_ holds (-1: none)
+    void stashRow();
+#endif
     uint32_t undoFrames_ = 0;
     bool undoStereo_ = false;
     uint8_t slot_ = 0;

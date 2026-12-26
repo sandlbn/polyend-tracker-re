@@ -1,6 +1,7 @@
 // Sample Editor (spec 06 §6; spec 05 §2.10): Start/End markers with zoom,
 // 17 offline effects with parameters (app/sample_fx.*), preview, apply and
-// exactly one level of undo.
+// exactly one level of undo. [I] Images with effect modules list their
+// effects after the 17 ("*" in front; app/sample_fx_mod.*).
 //
 // Memory: the edited instrument stays in the sample bank. An effect result is
 // built at the bank tail and swapped in with SampleBank::replaceFromTail(),
@@ -12,6 +13,7 @@
 
 #include "app/app.h"
 #include "app/sample_fx.h"
+#include "app/sample_fx_mod.h"
 #include "ui/screens.h"
 
 namespace ot {
@@ -23,7 +25,36 @@ int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 constexpr int kWaveY = 116, kWaveH = 219, kMarkTop = 108, kMarkBottom = 334;
 constexpr int kListX = 601, kListW = 197;
 
-void effectItem(void*, int i, char* out, int cap) { std::snprintf(out, size_t(cap), "%s", sfx::effect(i).name); }
+// [I] Module effects carry a "*" in front (the stock list has its own
+// Overdrive, Chorus, Bitcrusher and Compressor).
+void effectItem(void*, int i, char* out, int cap) {
+#if OT_SLOT_INSERTS
+    std::snprintf(out, size_t(cap), i >= sfx::kEffectCount ? "*%s" : "%s", sfx::effectName(i));
+#else
+    std::snprintf(out, size_t(cap), "%s", sfx::effectName(i));
+#endif
+}
+
+#if OT_SLOT_INSERTS
+// A module effect over the selection (both channels in one pass), with the
+// progress bar under `title`. false: a stock effect (sfx::process runs it).
+bool runModuleEffect(Ui& ui, const char* title, int fx, const float* p, const int16_t* inL, const int16_t* inR,
+                     uint32_t n, int16_t* outL, int16_t* outR) {
+    audio::IEffect* e = sfxmod::effectFor(fx);
+    if (!e) return false;
+    struct Ctx {
+        Ui* ui;
+        const char* title;
+    } c{&ui, title};
+    sfxmod::run(*e, sfxmod::settings(fx, p), inL, inR, n, outL, outR,
+                [](void* x, int pct) {
+                    const Ctx* k = static_cast<const Ctx*>(x);
+                    k->ui->progress(k->title, pct);
+                },
+                &c);
+    return true;
+}
+#endif
 }  // namespace
 
 // Waveform chrome and bar glyphs (wave.cpp).
@@ -35,6 +66,10 @@ void barGreyLabel(Gfx& g, const Theme& th, int i, const char* top, const char* b
 void EditorScreen::start(int opt) {
     (void)opt;
     App& a = app_;
+#if OT_SLOT_INSERTS
+    sfxmod::build(mod::ModuleHost::instance());   // [I] the image's effects after the 17
+    if (effect >= sfx::effectCount()) effect = 0;
+#endif
     a.sampleTailHeld = true;   // undo and the effect preview live in the free sample memory
     page = 1;
     inert = true;
@@ -96,8 +131,17 @@ void EditorScreen::enter() {
     startM = 0;
     endM = 65535;
     view.reset(a.bank.frames(slot_));
-    // spec 06 §6.1: load the 17 x 9 default table on every normal entry.
+    // spec 06 §6.1: load the 17 x 9 default table on every normal entry
+    // ([I] and the module effects' defaults).
     for (int e = 0; e < sfx::kEffectCount; ++e) sfx::defaults(e, params[e]);
+#if OT_SLOT_INSERTS
+    for (int k = 0; k < sfx::effectCount() - sfx::kEffectCount; ++k) {
+        float d[sfx::kMaxParams];
+        sfx::defaults(sfx::kEffectCount + k, d);
+        for (int i = 0; i < audio::kEffectMaxParams; ++i) modParams_[k][i] = uint8_t(d[i]);
+    }
+    modRowFx_ = -1;
+#endif
     const float t = a.project.tempo();
     if (t >= 40.0f && t <= 800.0f) params[sfx::kStretchBeat][0] = float(int(t + 0.5f));
     {   // Timestretch Note Length starts at the sample's length (manual p.218,
@@ -109,6 +153,30 @@ void EditorScreen::enter() {
     previewState = 0;
     refreshBar();
 }
+
+float* EditorScreen::row() {
+#if OT_SLOT_INSERTS
+    if (effect >= sfx::kEffectCount) {   // [I] a module effect: its bytes as the working row
+        if (modRowFx_ != effect) {
+            stashRow();
+            const uint8_t* m = modParams_[(effect - sfx::kEffectCount) & (sfx::kMaxModuleFx - 1)];
+            for (int i = 0; i < sfx::kMaxParams; ++i) modRow_[i] = i < audio::kEffectMaxParams ? float(m[i]) : 0.0f;
+            modRowFx_ = effect;
+        }
+        return modRow_;
+    }
+#endif
+    return params[effect];
+}
+
+#if OT_SLOT_INSERTS
+void EditorScreen::stashRow() {
+    if (modRowFx_ < sfx::kEffectCount) return;
+    uint8_t* m = modParams_[(modRowFx_ - sfx::kEffectCount) & (sfx::kMaxModuleFx - 1)];
+    // The values are whole and in range (clampParam, the defaults).
+    for (int i = 0; i < audio::kEffectMaxParams; ++i) m[i] = uint8_t(modRow_[i] + 0.5f);
+}
+#endif
 
 void EditorScreen::stop() {
     app_.sampleTailHeld = false;
@@ -188,7 +256,7 @@ bool EditorScreen::apply() {
     uint32_t s0, s1;
     selection(&s0, &s1);
     const uint32_t sel = s1 - s0;
-    const float* p = params[effect];
+    const float* p = row();
     const uint32_t outSel = sfx::outputFrames(effect, p, sel);
     const uint32_t newLen = effect == sfx::kCrop ? outSel : len - sel + outSel;
     if (!fits(newLen, 0)) return false;
@@ -197,6 +265,15 @@ bool EditorScreen::apply() {
     ui_.progress("Applying", 0);
     int16_t* t = a.bank.tail();
     const int16_t* cur = a.bank.data(slot_);
+    // [I] A module effect runs both channels at once (same length); the
+    // loop below copies around it.
+#if OT_SLOT_INSERTS
+    const bool modFx =
+        runModuleEffect(ui_, "Applying", effect, p, cur + s0, stereo ? cur + len + s0 : nullptr, sel, t + s0,
+                        stereo ? t + newLen + s0 : nullptr);
+#else
+    constexpr bool modFx = false;
+#endif
     for (uint32_t c = 0; c < ch; ++c) {
         const int16_t* src = cur + c * len;
         int16_t* dst = t + c * newLen;
@@ -204,10 +281,10 @@ bool EditorScreen::apply() {
             std::memcpy(dst, src + s0, size_t(sel) * sizeof(int16_t));
         } else {
             std::memcpy(dst, src, size_t(s0) * sizeof(int16_t));
-            sfx::process(effect, p, src + s0, sel, dst + s0, outSel);
+            if (!modFx) sfx::process(effect, p, src + s0, sel, dst + s0, outSel);
             std::memcpy(dst + s0 + outSel, src + s1, size_t(len - s1) * sizeof(int16_t));
         }
-        ui_.progress("Applying", int((c + 1) * 100 / ch));
+        if (!modFx) ui_.progress("Applying", int((c + 1) * 100 / ch));
     }
     if (!a.bank.replaceFromTail(slot_, newLen, stereo)) {
         ui_.progressDone();
@@ -265,7 +342,8 @@ bool EditorScreen::preview(int note, bool plainIfFull) {
     uint32_t s0, s1;
     selection(&s0, &s1);
     const uint32_t sel = s1 - s0;
-    const uint32_t outSel = sfx::outputFrames(effect, params[effect], sel);
+    const float* p = row();
+    const uint32_t outSel = sfx::outputFrames(effect, p, sel);
     // The processed preview belongs to one selection and effect: moving a
     // marker made the old audio play cut to the new length (user report:
     // the further Start moved, the more was missing at the end).
@@ -282,7 +360,11 @@ bool EditorScreen::preview(int note, bool plainIfFull) {
     if (previewState == 0) {
         ui_.progress("Processing", 0);
         const int16_t* cur = a.bank.data(slot_);
-        for (uint32_t c = 0; c < ch; ++c) sfx::process(effect, params[effect], cur + c * len + s0, sel, out + c * outSel, outSel);
+#if OT_SLOT_INSERTS
+        if (!runModuleEffect(ui_, "Processing", effect, p, cur + s0, stereo ? cur + len + s0 : nullptr, sel,
+                             out, stereo ? out + outSel : nullptr))
+#endif
+        for (uint32_t c = 0; c < ch; ++c) sfx::process(effect, p, cur + c * len + s0, sel, out + c * outSel, outSel);
         ui_.progressDone();
         previewState = 1;
         prevS0_ = s0;
@@ -326,7 +408,7 @@ bool EditorScreen::playSelection(int note) {
 // effects without parameters (Crop, Reverse, Fade In/Out) have no such page
 // (F6 applies them), so the list plays them processed, heard before Apply.
 bool EditorScreen::audition(int note) {
-    return (page == 2 || sfx::effect(effect).params == 0) ? preview(note, true) : playSelection(note);
+    return (page == 2 || sfx::paramCount(effect) == 0) ? preview(note, true) : playSelection(note);
 }
 
 void EditorScreen::onPad(uint8_t pad, uint8_t state) {
@@ -365,7 +447,7 @@ void EditorScreen::refreshBar() {
     App& a = app_;
     b.clear();
     if (inert) return;
-    const sfx::EffectDesc& e = sfx::effect(effect);
+    const int np = sfx::paramCount(effect);
     char v[24];
     if (page == 1) {
         const uint32_t len = a.bank.frames(slot_);
@@ -379,7 +461,7 @@ void EditorScreen::refreshBar() {
         std::snprintf(v, sizeof(v), "%.2f", double(view.zoom()));
         b.set(2, "Zoom", v);
         b.set(3, "Undo", nullptr, undoAvail);
-        if (e.params) {
+        if (np) {
             b.set(5, "Select", "effect");   // grey two-line label, drawn by draw() [S snap 006]
             b.label[5].hidden = true;
         } else {
@@ -388,7 +470,7 @@ void EditorScreen::refreshBar() {
         // "▲ Effect ▼" selector [S snap 006]: draw() renders it; the label
         // keeps the effect name but is not drawn. The focused list's red
         // frame marks the selection instead of a bar frame.
-        b.setWide(6, "Effect", e.name);
+        b.setWide(6, "Effect", sfx::effectName(effect));
         b.label[6].hidden = true;
         b.separators = uint8_t(b.separators & ~(1u << 7));
         b.highlightOnly(focus == 3 ? -1 : focus);
@@ -396,11 +478,16 @@ void EditorScreen::refreshBar() {
     }
     for (int i = 0; i < 4; ++i) {
         const int k = paramPage * 4 + i;
-        if (k >= e.params) continue;
-        sfx::formatParam(effect, k, params[effect][k], v, sizeof(v));
-        b.set(i, e.p[k].name, v);
+        if (k >= np) continue;
+        sfx::formatParam(effect, k, row()[k], v, sizeof(v));
+#if OT_SLOT_INSERTS
+        // [I] A module effect's value as its slot insert page shows it.
+        if (const audio::IEffect* fx = sfxmod::effectFor(effect))
+            fx->valueText(k, sfxmod::settings(effect, row()).v[k], v, sizeof(v));
+#endif
+        b.set(i, sfx::param(effect, k).name, v);
     }
-    if (e.params > 4) b.set(4, "More");
+    if (np > 4) b.set(4, "More");
     b.set(5, "Back");
     b.set(6, previewPlaying ? "Stop" : "Preview");
     b.set(7, "Apply");
@@ -419,10 +506,9 @@ void EditorScreen::markerDelta(int which, int d) {
 }
 
 void EditorScreen::paramDelta(int d) {
-    const sfx::EffectDesc& e = sfx::effect(effect);
-    if (paramFocus >= e.params) return;
-    float& v = params[effect][paramFocus];
-    v = sfx::clampParam(effect, paramFocus, v + float(d) * e.p[paramFocus].step);
+    if (paramFocus >= sfx::paramCount(effect)) return;
+    float& v = row()[paramFocus];
+    v = sfx::clampParam(effect, paramFocus, v + float(d) * sfx::param(effect, paramFocus).step);
     previewState = 0;   // any change -> back to "dirty" (spec 06 §6.4)
     stopPreview();
 }
@@ -456,7 +542,7 @@ void EditorScreen::onButton(uint8_t id, uint8_t state) {
         if (id == btn::Play && state == kPress) Screen::onButton(id, state);
         return;
     }
-    const sfx::EffectDesc& e = sfx::effect(effect);
+    const int np = sfx::paramCount(effect);
     if (page == 1) {
         switch (id) {
             case btn::F1: focus = 0; view.centre = startM; break;
@@ -464,7 +550,7 @@ void EditorScreen::onButton(uint8_t id, uint8_t state) {
             case btn::F3: focus = 2; break;
             case btn::F4: undo(); break;
             case btn::F6:
-                if (e.params == 0) {
+                if (np == 0) {
                     apply();
                 } else {
                     page = 2;
@@ -475,7 +561,7 @@ void EditorScreen::onButton(uint8_t id, uint8_t state) {
                 break;
             case btn::F7:
             case btn::F8:
-                if (focus == 3) effect = clampi(effect + (id == btn::F8 ? 1 : -1), 0, sfx::kEffectCount - 1);
+                if (focus == 3) effect = clampi(effect + (id == btn::F8 ? 1 : -1), 0, sfx::effectCount() - 1);
                 focus = 3;
                 break;
             case btn::Left: focus = clampi(focus - 1, 0, 3); break;
@@ -500,11 +586,11 @@ void EditorScreen::onButton(uint8_t id, uint8_t state) {
         case btn::F2:
         case btn::F3:
         case btn::F4:
-            if (paramPage * 4 + id < e.params) paramFocus = paramPage * 4 + id;
+            if (paramPage * 4 + id < np) paramFocus = paramPage * 4 + id;
             break;
         case btn::F5:
-            if (e.params > 4) {
-                const int pages = (e.params + 3) / 4;
+            if (np > 4) {
+                const int pages = (np + 3) / 4;
                 paramPage = (paramPage + 1) % pages;
                 paramFocus = paramPage * 4;
             }
@@ -520,14 +606,14 @@ void EditorScreen::onButton(uint8_t id, uint8_t state) {
         case btn::F8: apply(); return;
         case btn::Left:
         case btn::Right:
-            paramFocus = clampi(paramFocus + (id == btn::Right ? 1 : -1), 0, e.params - 1);
+            paramFocus = clampi(paramFocus + (id == btn::Right ? 1 : -1), 0, np - 1);
             paramPage = paramFocus / 4;
             break;
         case btn::Up: paramDelta(1); break;
         case btn::Down: paramDelta(-1); break;
         case btn::Delete:
-            if (paramFocus < e.params) {
-                params[effect][paramFocus] = e.p[paramFocus].def;
+            if (paramFocus < np) {
+                row()[paramFocus] = sfx::param(effect, paramFocus).def;
                 previewState = 0;
                 stopPreview();
             }
@@ -552,7 +638,7 @@ void EditorScreen::onEncoder(int d) {
             case 0: markerDelta(0, d); break;
             case 1: markerDelta(1, d); break;
             case 2: view.step(d); break;
-            default: effect = clampi(effect + clampi(d, -5, 5), 0, sfx::kEffectCount - 1); break;
+            default: effect = clampi(effect + clampi(d, -5, 5), 0, sfx::effectCount() - 1); break;
         }
     }
     refreshBar();
@@ -562,10 +648,10 @@ void EditorScreen::draw(Gfx& g) {
     App& a = app_;
     const Theme& th = ui_.th();
     const uint8_t ci = a.currentInstrument();
-    const sfx::EffectDesc& e = sfx::effect(effect);
+    const int np = sfx::paramCount(effect);
     char title[48], sub[48];
-    if (page == 2) std::snprintf(title, sizeof(title), "Sample Editor  %s", e.name);
-    else std::snprintf(title, sizeof(title), e.params ? "Sample Editor 1/2" : "Sample Editor");
+    if (page == 2) std::snprintf(title, sizeof(title), "Sample Editor  %s", sfx::effectName(effect));
+    else std::snprintf(title, sizeof(title), np ? "Sample Editor 1/2" : "Sample Editor");
     const bool sample = ci < kSampleInstrumentCount && a.bank.loaded(ci);
     if (ci < kSampleInstrumentCount) std::snprintf(sub, sizeof(sub), "%d. %s", ci + 1, a.instruments[ci].name);
     else if (isSynthSlotInstrument(ci)) synthui::slotLabel(a, synthSlotOf(ci), sub, sizeof(sub));
@@ -588,14 +674,14 @@ void EditorScreen::draw(Gfx& g) {
         for (int i = 0; i < 4; ++i) {
             const int k = paramPage * 4 + i;
             const int x = wg::columnX(i);
-            if (k >= e.params) {
+            if (k >= np) {
                 wg::panel(g, th, x);
                 continue;
             }
-            const sfx::ParamDesc& pd = e.p[k];
+            const sfx::ParamDesc& pd = sfx::param(effect, k);
             wg::ValueBarStyle st;
             st.bipolar = pd.min < 0 && pd.max > 0;
-            float f = (params[effect][k] - pd.min) / (pd.max - pd.min);
+            float f = (row()[k] - pd.min) / (pd.max - pd.min);
             if (st.bipolar) f = f * 2.0f - 1.0f;
             else if (f < 1.0f / 369.0f) f = 1.0f / 369.0f;   // value 0 = the 1.5-px line [Part 2 §7.4]
             wg::valueBar(g, th, x, wg::kPanelY, wg::columnW(), wg::kPanelH, f, st);
@@ -637,11 +723,11 @@ void EditorScreen::draw(Gfx& g) {
             if (hx >= 0 && hx < 600) g.vline(hx, kWaveY, kWaveH, th.good);
         }
     }
-    // Effect list (601, 29, 197, 394): 14 visible rows of 17.
+    // Effect list (601, 29, 197, 394): 14 visible rows of 17 ([I] or more).
     wg::ListView v;
     v.x = kListX;
     v.w = kListW;
-    v.count = sfx::kEffectCount;
+    v.count = sfx::effectCount();
     v.sel = effect;
     v.top = wg::listFollow(effect, v.count, wg::listVisibleRows(v.h), 0);
     v.selStyle = wg::ListSel::kWhite;
