@@ -6,7 +6,7 @@
 name = "classic"
 variant = "a"                 # image PolyendTrackerOTa<ver>.ptf (24 characters)
 display_name = "Classic"      # shown with the version: boot splash, Config, diag log
-flash_modules_max = 125000     # sum of the modules' declared flash_max_bytes
+flash_modules_max = 136000     # sum of the modules' declared flash_max_bytes
 # [I] The shared fast pool's SRAM_L block: the room this profile's synths'
 # .fastrun code took without the pool (OT_HOT_POOL=0), so the pool costs the
 # stack nothing.
@@ -28,4 +28,7 @@ modules = [
     { id = "TREM", path = "../opentracker-fx/modules/tremolo" },  # slot insert only
     { id = "CRSH", path = "../opentracker-fx/modules/bitcrush" }, # slot insert only
     { id = "ODST", path = "../opentracker-fx/modules/overdrive" },   # slot inserts only
+    { id = "FILT", path = "../opentracker-fx/modules/filter" },      # slot insert only
+    { id = "COMP", path = "../opentracker-fx/modules/compressor" },  # slot insert only
+    { id = "RING", path = "../opentracker-fx/modules/ringfold" },    # slot inserts only
 ]

@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "fmath.h"
+#include "sdram_bss.h"
 
 namespace ot {
 namespace sfx {
@@ -275,15 +276,45 @@ double dynCoef(float ms) {
 
 const EffectDesc& effect(int i) { return kEffects[i < 0 || i >= kEffectCount ? 0 : i]; }
 
+#if OT_SLOT_INSERTS
+namespace {
+OT_SDRAM_BSS const ExtraFx* g_extra;
+OT_SDRAM_BSS int g_extraN;
+inline int extraIndex(int i) { return i >= kEffectCount && i < kEffectCount + g_extraN ? i - kEffectCount : -1; }
+}  // namespace
+
+void setExtra(const ExtraFx* src, int n) {
+    g_extra = src;
+    g_extraN = src ? (n < 0 ? 0 : (n > kMaxModuleFx ? kMaxModuleFx : n)) : 0;
+}
+
+int effectCount() { return kEffectCount + g_extraN; }
+
+const char* effectName(int i) {
+    const int k = extraIndex(i);
+    return k < 0 ? effect(i).name : g_extra->name(k);
+}
+
+int paramCount(int i) {
+    const int k = extraIndex(i);
+    return k < 0 ? effect(i).params : g_extra->params(k);
+}
+
+ParamDesc param(int i, int p) {
+    const int k = extraIndex(i);
+    if (k >= 0) return g_extra->param(k, p);
+    return p >= 0 && p < kMaxParams ? effect(i).p[p] : ParamDesc{};
+}
+#endif
+
 void defaults(int fx, float* p) {
-    const EffectDesc& e = effect(fx);
-    for (int i = 0; i < kMaxParams; ++i) p[i] = i < e.params ? e.p[i].def : 0.0f;
+    const int n = paramCount(fx);
+    for (int i = 0; i < kMaxParams; ++i) p[i] = i < n ? param(fx, i).def : 0.0f;
 }
 
 float clampParam(int fx, int i, float v) {
-    const EffectDesc& e = effect(fx);
-    if (i < 0 || i >= e.params) return v;
-    const ParamDesc& d = e.p[i];
+    if (i < 0 || i >= paramCount(fx)) return v;
+    const ParamDesc& d = param(fx, i);
     // Snap to the step grid from min (avoids float drift on repeated steps).
     float k = std::round((v - d.min) / d.step);
     v = d.min + k * d.step;
@@ -293,13 +324,12 @@ float clampParam(int fx, int i, float v) {
 }
 
 void formatParam(int fx, int i, float v, char* out, int cap) {
-    const EffectDesc& e = effect(fx);
     const size_t c = size_t(cap);
-    if (i < 0 || i >= e.params) {
+    if (i < 0 || i >= paramCount(fx)) {
         if (cap) out[0] = 0;
         return;
     }
-    const ParamDesc& d = e.p[i];
+    const ParamDesc& d = param(fx, i);
     switch (d.fmt) {
         case kFmtInt: std::snprintf(out, c, "%d", int(std::lround(v))); break;
         case kFmtFloat2: std::snprintf(out, c, "%.2f", double(v)); break;

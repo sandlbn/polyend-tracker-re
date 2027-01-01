@@ -210,6 +210,18 @@ the pool; when it is full the bank says "Card memory full" (the three take about
 the ~54 KB, so a few card synths fit beside them).
 Without `Modules/` there are only the built-in master effects; projects still open and play.
 
+**Module effects in the Sample Editor.** On images with synth slot inserts the Sample
+Editor's effect list goes on after the 17 stock effects with the slot-insert effects the
+image has, built in or loaded from the card (up to 16), marked with a `*` (`*Drive`,
+`*Chorus`, `*Phaser`, `*Tremolo`, `*Bitcrush`, `*Overdrv`, `*Distort`, `*Filter`,
+`*Compress`, `*RingMod`, `*Wavefold` on `full` and `classic`). They work like the stock
+effects with parameters: Select opens their settings, Preview plays the processed
+selection, and Apply writes it into the selection (one undo). The editor runs its own fresh
+instance of the effect (`src/core/app/sample_fx_mod.cpp`), already fully on at the first
+frame; the selection keeps its length (no tail). A mono sample gets the mean of the
+effect's two sides, so stereo motion (Tremolo's Pan, Ring Mod's Spread) is reduced on it.
+The master-only effects (Tape, LoFi, Chorus, Echo) are not listed.
+
 A synth's `.otm` carries its **hot row**: the functions that do most of its work, hottest
 first, from `tools/hot_rows/<module>.hot`. When the image has a fast block in SRAM_L, the
 loaded synths take turns in it and as much of each row as fits runs from there; the rest
